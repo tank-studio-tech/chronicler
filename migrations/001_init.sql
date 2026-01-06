@@ -1,0 +1,70 @@
+CREATE TABLE tenants (
+  tenant_id TEXT PRIMARY KEY,
+  name TEXT,
+  retention_days INT NOT NULL DEFAULT 90,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE api_keys (
+  key_id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(tenant_id),
+  key_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  revoked_at TIMESTAMPTZ NULL
+);
+
+CREATE TABLE tenant_cursors (
+  tenant_id TEXT PRIMARY KEY REFERENCES tenants(tenant_id),
+  last_seq BIGINT NOT NULL DEFAULT 0,
+  last_chain_hash TEXT NULL
+);
+
+CREATE TABLE tenant_keys (
+  tenant_id TEXT PRIMARY KEY REFERENCES tenants(tenant_id),
+  dek_wrapped BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE ledger_events (
+  tenant_id TEXT NOT NULL,
+  seq BIGINT NOT NULL,
+  event_id TEXT NOT NULL,
+  received_at TIMESTAMPTZ NOT NULL,
+  occurred_at TIMESTAMPTZ NULL,
+  source_system TEXT NULL,
+  payload_hash TEXT NOT NULL,
+  prev_chain_hash TEXT NULL,
+  chain_hash TEXT NOT NULL,
+  payload_ptr TEXT NOT NULL,
+  payload_size_bytes INT NOT NULL,
+  PRIMARY KEY (tenant_id, seq),
+  UNIQUE (tenant_id, event_id)
+);
+
+CREATE INDEX ledger_events_received_at_idx ON ledger_events (tenant_id, received_at);
+CREATE INDEX ledger_events_payload_hash_idx ON ledger_events (tenant_id, payload_hash);
+CREATE INDEX ledger_events_event_id_idx ON ledger_events (tenant_id, event_id);
+
+CREATE TABLE export_jobs (
+  export_id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  requested_at TIMESTAMPTZ NOT NULL,
+  started_at TIMESTAMPTZ NULL,
+  finished_at TIMESTAMPTZ NULL,
+  range_start TIMESTAMPTZ NOT NULL,
+  range_end TIMESTAMPTZ NOT NULL,
+  format TEXT NOT NULL,
+  artifact_ptr TEXT NULL,
+  root_chain_hash TEXT NULL,
+  signature TEXT NULL,
+  error TEXT NULL
+);
+
+CREATE TABLE idempotency_keys (
+  tenant_id TEXT NOT NULL,
+  key TEXT NOT NULL,
+  response_json JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (tenant_id, key)
+);
