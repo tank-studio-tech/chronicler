@@ -9,11 +9,11 @@ import (
 
 	"github.com/oklog/ulid/v2"
 
-	"notaris-api/internal/config"
-	"notaris-api/internal/crypto"
-	"notaris-api/internal/model"
-	"notaris-api/internal/storage/objectstore"
-	"notaris-api/internal/storage/postgres"
+	"chronicler/internal/config"
+	"chronicler/internal/crypto"
+	"chronicler/internal/model"
+	"chronicler/internal/storage/objectstore"
+	"chronicler/internal/storage/postgres"
 )
 
 var ErrBatchTooLarge = errors.New("batch size exceeds limit")

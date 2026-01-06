@@ -13,12 +13,12 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/go-chi/chi/v5"
 
-	"notaris-api/internal/auth"
-	appconfig "notaris-api/internal/config"
-	apihttp "notaris-api/internal/http"
-	"notaris-api/internal/service"
-	"notaris-api/internal/storage/objectstore"
-	"notaris-api/internal/storage/postgres"
+	"chronicler/internal/auth"
+	appconfig "chronicler/internal/config"
+	apihttp "chronicler/internal/http"
+	"chronicler/internal/service"
+	"chronicler/internal/storage/objectstore"
+	"chronicler/internal/storage/postgres"
 )
 
 func main() {

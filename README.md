@@ -1,4 +1,4 @@
-# notaris-api
+# Chronicler
 
 Audit-grade event logging API (v0.1) for ingesting, verifying, and exporting immutable audit events.
 
@@ -70,7 +70,7 @@ curl http://localhost:8080/v1/exports/<export_id> \
 ## Example integration (GitHub Action)
 
 ```yaml
-name: Notify Notaris
+name: Notify Chronicler
 on:
   workflow_dispatch:
 

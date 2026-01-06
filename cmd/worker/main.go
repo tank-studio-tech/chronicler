@@ -12,10 +12,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
-	"notaris-api/internal/config"
-	"notaris-api/internal/jobs"
-	"notaris-api/internal/storage/objectstore"
-	"notaris-api/internal/storage/postgres"
+	"chronicler/internal/config"
+	"chronicler/internal/jobs"
+	"chronicler/internal/storage/objectstore"
+	"chronicler/internal/storage/postgres"
 )
 
 func main() {

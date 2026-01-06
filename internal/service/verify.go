@@ -6,9 +6,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"notaris-api/internal/crypto"
-	"notaris-api/internal/model"
-	"notaris-api/internal/storage/postgres"
+	"chronicler/internal/crypto"
+	"chronicler/internal/model"
+	"chronicler/internal/storage/postgres"
 )
 
 type VerifyService struct {

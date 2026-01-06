@@ -1,4 +1,4 @@
-module notaris-api
+module chronicler
 
 go 1.22
 

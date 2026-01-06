@@ -10,8 +10,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"notaris-api/internal/model"
-	"notaris-api/internal/service"
+	"chronicler/internal/model"
+	"chronicler/internal/service"
 )
 
 type Handler struct {
