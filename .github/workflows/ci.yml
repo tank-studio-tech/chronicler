@@ -9,6 +9,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      GOFLAGS: -mod=mod
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,6 +19,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Download modules
+        run: go mod download
       - name: Run tests
         run: make test
       - name: Run lint
