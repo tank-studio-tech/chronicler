@@ -2,6 +2,9 @@
 
 Audit-grade event logging API (v0.1) for ingesting, verifying, and exporting immutable audit events.
 
+License: Business Source License 1.1 (BSL).
+Production use is permitted. Offering Chronicler as a hosted service requires a commercial license.
+
 ## Quickstart
 
 ```bash
