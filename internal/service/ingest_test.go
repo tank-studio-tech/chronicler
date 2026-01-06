@@ -14,7 +14,11 @@ func TestParseOccurredAtString(t *testing.T) {
 		t.Fatal("expected parsed time")
 	}
 
-	if parsed.Format(time.RFC3339Nano) != timestamp {
+	expected, err := time.Parse(time.RFC3339Nano, timestamp)
+	if err != nil {
+		t.Fatalf("failed to parse expected timestamp: %v", err)
+	}
+	if !parsed.Equal(expected) {
 		t.Fatalf("unexpected timestamp: %s", parsed.Format(time.RFC3339Nano))
 	}
 }
