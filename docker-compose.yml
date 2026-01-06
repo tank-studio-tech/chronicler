@@ -4,9 +4,9 @@ services:
   postgres:
     image: postgres:15
     environment:
-      POSTGRES_USER: notaris
-      POSTGRES_PASSWORD: notaris
-      POSTGRES_DB: notaris
+      POSTGRES_USER: chronicler
+      POSTGRES_PASSWORD: chronicler
+      POSTGRES_DB: chronicler
     ports:
       - "5432:5432"
     volumes:
@@ -31,11 +31,11 @@ services:
     volumes:
       - ./migrations:/migrations
     environment:
-      PGPASSWORD: notaris
+      PGPASSWORD: chronicler
     entrypoint: ["/bin/sh", "-c"]
     command: >
-      "until pg_isready -h postgres -U notaris; do sleep 1; done;
-      psql -h postgres -U notaris -d notaris -f /migrations/001_init.sql"
+      "until pg_isready -h postgres -U chronicler; do sleep 1; done;
+      psql -h postgres -U chronicler -d chronicler -f /migrations/001_init.sql"
 
   api:
     build: .

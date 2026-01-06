@@ -10,10 +10,10 @@ import (
 
 	"github.com/oklog/ulid/v2"
 
-	"notaris-api/internal/config"
-	"notaris-api/internal/crypto"
-	"notaris-api/internal/model"
-	"notaris-api/internal/storage/postgres"
+	"chronicler/internal/config"
+	"chronicler/internal/crypto"
+	"chronicler/internal/model"
+	"chronicler/internal/storage/postgres"
 )
 
 type ExportService struct {

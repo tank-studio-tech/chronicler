@@ -11,11 +11,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"notaris-api/internal/config"
-	"notaris-api/internal/crypto"
-	"notaris-api/internal/service"
-	"notaris-api/internal/storage/objectstore"
-	"notaris-api/internal/storage/postgres"
+	"chronicler/internal/config"
+	"chronicler/internal/crypto"
+	"chronicler/internal/service"
+	"chronicler/internal/storage/objectstore"
+	"chronicler/internal/storage/postgres"
 )
 
 type Exporter struct {

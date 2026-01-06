@@ -8,8 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"notaris-api/internal/model"
-	"notaris-api/internal/storage/postgres"
+	"chronicler/internal/model"
+	"chronicler/internal/storage/postgres"
 )
 
 type IdempotencyService struct {

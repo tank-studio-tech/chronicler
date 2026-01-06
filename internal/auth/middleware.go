@@ -8,8 +8,8 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"notaris-api/internal/http"
-	"notaris-api/internal/storage/postgres"
+	"chronicler/internal/http"
+	"chronicler/internal/storage/postgres"
 )
 
 var ErrUnauthorized = errors.New("unauthorized")
