@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"chronicler/internal/http"
+	internalhttp "chronicler/internal/http"
 	"chronicler/internal/storage/postgres"
 )
 
@@ -22,7 +22,7 @@ func Middleware(store *postgres.Store) func(http.Handler) http.Handler {
 				http.Error(w, "unauthorized", http.StatusUnauthorized)
 				return
 			}
-			ctx := http.WithTenantID(r.Context(), tenantID)
+			ctx := internalhttp.WithTenantID(r.Context(), tenantID)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
