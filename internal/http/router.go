@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -18,9 +19,13 @@ import (
 
 type Handler struct {
 	Ingest      *service.IngestService
-	Verify      *service.VerifyService
+	Verify      VerifyService
 	Export      *service.ExportService
 	Idempotency *service.IdempotencyService
+}
+
+type VerifyService interface {
+	Verify(ctx context.Context, tenantID, payloadHash string) (model.VerifyResponse, error)
 }
 
 func NewRouter(handler Handler) http.Handler {
@@ -105,6 +110,11 @@ func (h Handler) handleVerify(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logHandlerError(r, "verify failed", err)
 		http.Error(w, "verify failed", http.StatusInternalServerError)
+		return
+	}
+	if response.Exists && !response.Valid {
+		log.Printf("verify_invalid tenant_id=%s payload_hash=%s", tenantID, payloadHash)
+		writeJSON(w, http.StatusConflict, response)
 		return
 	}
 	writeJSON(w, http.StatusOK, response)

@@ -21,6 +21,8 @@ type Config struct {
 	S3SecretAccessKey    string
 	MasterKey            []byte
 	ExportSigningKey     []byte
+	ExportSigningKeyID   string
+	ExportSigningKeys    map[string][]byte
 	DefaultTenantID      string
 	MaxBatchSize         int
 	MaxPayloadBytes      int
@@ -74,20 +76,77 @@ func Load() (Config, error) {
 	}
 	cfg.MasterKey = masterKey
 
-	signingKeyB64 := os.Getenv("EXPORT_SIGNING_KEY_B64")
-	if signingKeyB64 == "" {
-		return cfg, errors.New("EXPORT_SIGNING_KEY_B64 is required")
+	signingKeysSpec := strings.TrimSpace(os.Getenv("EXPORT_SIGNING_KEYS_B64"))
+	if signingKeysSpec != "" {
+		signingKeys, err := parseSigningKeys(signingKeysSpec)
+		if err != nil {
+			return cfg, err
+		}
+		activeKeyID := strings.TrimSpace(os.Getenv("EXPORT_SIGNING_ACTIVE_KID"))
+		if activeKeyID == "" {
+			return cfg, errors.New("EXPORT_SIGNING_ACTIVE_KID is required when EXPORT_SIGNING_KEYS_B64 is set")
+		}
+		activeKey, ok := signingKeys[activeKeyID]
+		if !ok {
+			return cfg, fmt.Errorf("EXPORT_SIGNING_ACTIVE_KID %q not found in EXPORT_SIGNING_KEYS_B64", activeKeyID)
+		}
+		cfg.ExportSigningKeys = signingKeys
+		cfg.ExportSigningKey = activeKey
+		cfg.ExportSigningKeyID = activeKeyID
+	} else {
+		signingKeyB64 := os.Getenv("EXPORT_SIGNING_KEY_B64")
+		if signingKeyB64 == "" {
+			return cfg, errors.New("EXPORT_SIGNING_KEY_B64 is required")
+		}
+		signingKey, err := base64.StdEncoding.DecodeString(signingKeyB64)
+		if err != nil {
+			return cfg, fmt.Errorf("decode EXPORT_SIGNING_KEY_B64: %w", err)
+		}
+		if len(signingKey) != 64 {
+			return cfg, fmt.Errorf("EXPORT_SIGNING_KEY_B64 must decode to 64 bytes ed25519 private key")
+		}
+		keyID := getEnv("EXPORT_SIGNING_KEY_ID", "v0.1")
+		cfg.ExportSigningKeys = map[string][]byte{keyID: signingKey}
+		cfg.ExportSigningKey = signingKey
+		cfg.ExportSigningKeyID = keyID
 	}
-	signingKey, err := base64.StdEncoding.DecodeString(signingKeyB64)
-	if err != nil {
-		return cfg, fmt.Errorf("decode EXPORT_SIGNING_KEY_B64: %w", err)
-	}
-	if len(signingKey) != 64 {
-		return cfg, fmt.Errorf("EXPORT_SIGNING_KEY_B64 must decode to 64 bytes ed25519 private key")
-	}
-	cfg.ExportSigningKey = signingKey
 
 	return cfg, nil
+}
+
+func parseSigningKeys(spec string) (map[string][]byte, error) {
+	keys := map[string][]byte{}
+	entries := strings.Split(spec, ",")
+	for _, entry := range entries {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		parts := strings.SplitN(entry, ":", 2)
+		if len(parts) != 2 {
+			return nil, fmt.Errorf("invalid EXPORT_SIGNING_KEYS_B64 entry %q", entry)
+		}
+		keyID := strings.TrimSpace(parts[0])
+		keyB64 := strings.TrimSpace(parts[1])
+		if keyID == "" || keyB64 == "" {
+			return nil, fmt.Errorf("invalid EXPORT_SIGNING_KEYS_B64 entry %q", entry)
+		}
+		if _, exists := keys[keyID]; exists {
+			return nil, fmt.Errorf("duplicate EXPORT_SIGNING_KEYS_B64 key id %q", keyID)
+		}
+		signingKey, err := base64.StdEncoding.DecodeString(keyB64)
+		if err != nil {
+			return nil, fmt.Errorf("decode EXPORT_SIGNING_KEYS_B64 for %q: %w", keyID, err)
+		}
+		if len(signingKey) != 64 {
+			return nil, fmt.Errorf("EXPORT_SIGNING_KEYS_B64 %q must decode to 64 bytes ed25519 private key", keyID)
+		}
+		keys[keyID] = signingKey
+	}
+	if len(keys) == 0 {
+		return nil, errors.New("EXPORT_SIGNING_KEYS_B64 must include at least one key")
+	}
+	return keys, nil
 }
 
 func getEnv(key, fallback string) string {

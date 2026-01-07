@@ -46,6 +46,7 @@ export job via the API and poll for completion.
   "artifact_ptr": "s3://...",
   "root_chain_hash": "sha256:...",
   "signature": "...",
+  "signing_key_id": "key-2024-01",
   "error": null
 }
 ```
@@ -56,24 +57,41 @@ export job via the API and poll for completion.
 - Each exported line is JSON with:
   - `seq`, `event_id`, `received_at`, `occurred_at`, `source_system`,
     `payload_hash`, `prev_chain_hash`, `chain_hash`, `payload_ptr`
+- Export line ordering is stable and deterministic:
+  - Events are ordered by `seq` ascending within the requested range.
+  - JSON fields are emitted in the order listed above.
+  - Gzip headers are normalized so identical inputs produce identical bytes.
 - The events file is written as gzip-compressed JSONL to:
   `exports/<tenant_id>/<export_id>/events.jsonl.gz`.
 - A rolling root hash is computed with:
   `root = sha256(prev_root + "\n" + chain_hash)`, starting from an empty string.
   - If the export has no events, `root` is `sha256("")`.
-- The root hash is signed using Ed25519 with the export signing key.
+- The root hash is signed using Ed25519 with the active export signing key.
 - A `manifest.json` file is written to:
   `exports/<tenant_id>/<export_id>/manifest.json` with:
   - tenant ID, range, event counts, first/last sequence, root hash, signature,
-    algorithm identifiers, and key ID.
-- On success, the job is marked `done` with artifact pointer, root hash, signature.
+    algorithm identifiers, and key ID (`signing_key_id`).
+- On success, the job is marked `done` with artifact pointer, root hash, signature,
+  and `signing_key_id`.
 - On failure, the job is marked `failed` and includes the error message.
+
+## Export signing keys (manual rotation)
+- `EXPORT_SIGNING_KEYS_B64` holds one or more Ed25519 private keys encoded as
+  `key_id:base64` pairs, separated by commas.
+- `EXPORT_SIGNING_ACTIVE_KID` selects which key ID signs new exports.
+- When `EXPORT_SIGNING_KEYS_B64` is unset, `EXPORT_SIGNING_KEY_B64` is used as a
+  single signing key and `EXPORT_SIGNING_KEY_ID` (default `v0.1`) is used as the key ID.
+- Rotation is manual: add a new key to `EXPORT_SIGNING_KEYS_B64`, change
+  `EXPORT_SIGNING_ACTIVE_KID`, and keep old key IDs configured for historical validation.
 
 ## Acceptance criteria
 - Creating an export returns `202 Accepted` and a queued job ID.
 - Export worker writes `events.jsonl.gz` and `manifest.json` for the job.
 - Completed jobs report `status: done` with `artifact_ptr`, `root_chain_hash`, and `signature`.
+- Completed jobs include `signing_key_id` indicating the key used to sign the export.
 
 ## How to test
-- Automated: run `INTEGRATION_TESTS=1 go test ./internal/jobs -run TestExportJobWritesArtifacts`.
+- Automated:
+  - `go test ./internal/jobs -run TestExportBytesDeterministic`.
+  - `INTEGRATION_TESTS=1 go test ./internal/jobs -run TestExportJobWritesArtifacts`.
 - Manual: create an export, wait for the worker, then download and inspect `events.jsonl.gz`.

@@ -33,10 +33,14 @@ If found:
 ## Failure modes
 - `400 Bad Request` if `payload_hash` is missing.
 - `500 Internal Server Error` if the lookup fails.
+- `409 Conflict` if the event exists but the chain hash does not validate.
+  - Response body includes `exists: true` and `valid: false` for detectability.
+  - A structured log entry is emitted with `tenant_id` and `payload_hash`.
 
 ## Acceptance criteria
 - Unknown payload hashes return `{"exists": false}`.
 - Known payload hashes return `exists: true` and `valid: true` with the stored fields.
+- Chain hash mismatches return `409 Conflict` with `exists: true` and `valid: false`.
 
 ## How to test
 - Automated: run `INTEGRATION_TESTS=1 go test ./internal/integration -run TestVerifyNotFound,TestIngestAndVerify`.
