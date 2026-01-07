@@ -5,14 +5,6 @@ CREATE TABLE tenants (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE api_keys (
-  key_id TEXT PRIMARY KEY,
-  tenant_id TEXT NOT NULL REFERENCES tenants(tenant_id),
-  key_hash TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  revoked_at TIMESTAMPTZ NULL
-);
-
 CREATE TABLE tenant_cursors (
   tenant_id TEXT PRIMARY KEY REFERENCES tenants(tenant_id),
   last_seq BIGINT NOT NULL DEFAULT 0,

@@ -19,7 +19,6 @@ type Handler struct {
 	Verify      *service.VerifyService
 	Export      *service.ExportService
 	Idempotency *service.IdempotencyService
-	Limiter     *rateLimiter
 }
 
 func NewRouter(handler Handler) http.Handler {
@@ -46,10 +45,6 @@ func (h Handler) handleIngest(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.Idempotency == nil {
 		http.Error(w, "ingest unavailable", http.StatusServiceUnavailable)
-		return
-	}
-	if h.Limiter != nil && !h.Limiter.allow(tenantID) {
-		http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
 		return
 	}
 	idempotencyKey := r.Header.Get("Idempotency-Key")
