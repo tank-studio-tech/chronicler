@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -25,6 +27,7 @@ func NewRouter(handler Handler) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
+	r.Use(middleware.RequestLogger(&requestLogFormatter{}))
 	r.Use(middleware.Recoverer)
 
 	r.Route("/v1", func(r chi.Router) {
@@ -40,20 +43,24 @@ func NewRouter(handler Handler) http.Handler {
 func (h Handler) handleIngest(w http.ResponseWriter, r *http.Request) {
 	tenantID, ok := TenantID(r.Context())
 	if !ok {
+		logHandlerError(r, "tenant missing", nil)
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	if h.Idempotency == nil {
+		logHandlerError(r, "idempotency service unavailable", nil)
 		http.Error(w, "ingest unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	idempotencyKey := r.Header.Get("Idempotency-Key")
 	if idempotencyKey == "" {
+		logHandlerError(r, "idempotency key missing", nil)
 		http.Error(w, "Idempotency-Key required", http.StatusBadRequest)
 		return
 	}
 	var batch model.BatchRequest
 	if err := decodeJSON(r.Body, &batch); err != nil {
+		logHandlerError(r, "invalid json", err)
 		http.Error(w, "invalid json", http.StatusBadRequest)
 		return
 	}
@@ -67,10 +74,13 @@ func (h Handler) handleIngest(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrBatchTooLarge):
+			logHandlerError(r, "batch too large", err)
 			http.Error(w, "batch too large", http.StatusBadRequest)
 		case errors.Is(err, service.ErrPayloadTooLarge):
+			logHandlerError(r, "payload too large", err)
 			http.Error(w, "payload too large", http.StatusBadRequest)
 		default:
+			logHandlerError(r, "ingest failed", err)
 			http.Error(w, "ingest failed", http.StatusInternalServerError)
 		}
 		return
@@ -81,16 +91,19 @@ func (h Handler) handleIngest(w http.ResponseWriter, r *http.Request) {
 func (h Handler) handleVerify(w http.ResponseWriter, r *http.Request) {
 	tenantID, ok := TenantID(r.Context())
 	if !ok {
+		logHandlerError(r, "tenant missing", nil)
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	payloadHash := r.URL.Query().Get("payload_hash")
 	if payloadHash == "" {
+		logHandlerError(r, "payload_hash missing", nil)
 		http.Error(w, "payload_hash required", http.StatusBadRequest)
 		return
 	}
 	response, err := h.Verify.Verify(r.Context(), tenantID, payloadHash)
 	if err != nil {
+		logHandlerError(r, "verify failed", err)
 		http.Error(w, "verify failed", http.StatusInternalServerError)
 		return
 	}
@@ -100,16 +113,19 @@ func (h Handler) handleVerify(w http.ResponseWriter, r *http.Request) {
 func (h Handler) handleCreateExport(w http.ResponseWriter, r *http.Request) {
 	tenantID, ok := TenantID(r.Context())
 	if !ok {
+		logHandlerError(r, "tenant missing", nil)
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	var request model.ExportRequest
 	if err := decodeJSON(r.Body, &request); err != nil {
+		logHandlerError(r, "invalid json", err)
 		http.Error(w, "invalid json", http.StatusBadRequest)
 		return
 	}
 	job, err := h.Export.CreateJob(r.Context(), tenantID, request)
 	if err != nil {
+		logHandlerError(r, "export failed", err)
 		http.Error(w, "export failed", http.StatusInternalServerError)
 		return
 	}
@@ -119,20 +135,70 @@ func (h Handler) handleCreateExport(w http.ResponseWriter, r *http.Request) {
 func (h Handler) handleGetExport(w http.ResponseWriter, r *http.Request) {
 	tenantID, ok := TenantID(r.Context())
 	if !ok {
+		logHandlerError(r, "tenant missing", nil)
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	exportID := chi.URLParam(r, "export_id")
 	if exportID == "" {
+		logHandlerError(r, "export_id missing", nil)
 		http.Error(w, "export_id required", http.StatusBadRequest)
 		return
 	}
 	job, err := h.Export.GetJob(r.Context(), tenantID, exportID)
 	if err != nil {
+		logHandlerError(r, "export not found", err)
 		http.Error(w, "export not found", http.StatusNotFound)
 		return
 	}
 	writeJSON(w, http.StatusOK, job)
+}
+
+func logHandlerError(r *http.Request, message string, err error) {
+	reqID := middleware.GetReqID(r.Context())
+	if reqID == "" {
+		reqID = "unknown"
+	}
+	if err != nil {
+		log.Printf("request_id=%s %s: %v", reqID, message, err)
+		return
+	}
+	log.Printf("request_id=%s %s", reqID, message)
+}
+
+type requestLogFormatter struct{}
+
+func (f *requestLogFormatter) NewLogEntry(r *http.Request) middleware.LogEntry {
+	return &requestLogEntry{req: r, start: time.Now()}
+}
+
+type requestLogEntry struct {
+	req   *http.Request
+	start time.Time
+}
+
+func (e *requestLogEntry) Write(status, bytes int, _ http.Header, elapsed time.Duration, _ interface{}) {
+	reqID := middleware.GetReqID(e.req.Context())
+	if reqID == "" {
+		reqID = "unknown"
+	}
+	log.Printf(
+		"request_id=%s method=%s path=%s status=%d bytes=%d duration=%s",
+		reqID,
+		e.req.Method,
+		e.req.URL.Path,
+		status,
+		bytes,
+		elapsed,
+	)
+}
+
+func (e *requestLogEntry) Panic(v interface{}, _ []byte) {
+	reqID := middleware.GetReqID(e.req.Context())
+	if reqID == "" {
+		reqID = "unknown"
+	}
+	log.Printf("request_id=%s panic=%v", reqID, v)
 }
 
 func decodeJSON(body io.ReadCloser, target any) error {

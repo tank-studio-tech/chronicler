@@ -7,9 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"go.opentelemetry.io/otel"
 
 	"chronicler/internal/config"
 	"chronicler/internal/crypto"
@@ -17,6 +19,8 @@ import (
 	"chronicler/internal/storage/objectstore"
 	"chronicler/internal/storage/postgres"
 )
+
+var workerTracer = otel.Tracer("chronicler/worker")
 
 type Exporter struct {
 	cfg     config.Config
@@ -45,7 +49,15 @@ func (e *Exporter) Run(ctx context.Context) error {
 			return err
 		}
 
+		log.Printf(
+			"export_start tenant_id=%s export_id=%s range_start=%s range_end=%s",
+			job.TenantID,
+			job.ExportID,
+			job.RangeStart.Format(time.RFC3339Nano),
+			job.RangeEnd.Format(time.RFC3339Nano),
+		)
 		if err := e.processJob(ctx, job); err != nil {
+			log.Printf("export_failed tenant_id=%s export_id=%s err=%v", job.TenantID, job.ExportID, err)
 			message := err.Error()
 			finished := time.Now().UTC()
 			job.Status = "failed"
@@ -56,7 +68,11 @@ func (e *Exporter) Run(ctx context.Context) error {
 	}
 }
 
-func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) error {
+func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) (err error) {
+	ctx, span := workerTracer.Start(ctx, "export.process")
+	defer span.End()
+
+	started := time.Now()
 	var buffer bytes.Buffer
 	gzipWriter := gzip.NewWriter(&buffer)
 	defer gzipWriter.Close()
@@ -117,7 +133,9 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) error
 	}
 
 	eventsKey := fmt.Sprintf("exports/%s/%s/events.jsonl.gz", job.TenantID, job.ExportID)
+	_, eventsSpan := workerTracer.Start(ctx, "export.write.events")
 	artifactPtr, err := e.objects.PutBytes(ctx, eventsKey, "application/gzip", buffer.Bytes())
+	eventsSpan.End()
 	if err != nil {
 		return err
 	}
@@ -132,9 +150,12 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) error
 		return err
 	}
 	manifestKey := fmt.Sprintf("exports/%s/%s/manifest.json", job.TenantID, job.ExportID)
+	_, manifestSpan := workerTracer.Start(ctx, "export.write.manifest")
 	if _, err := e.objects.PutBytes(ctx, manifestKey, "application/json", manifestBytes); err != nil {
+		manifestSpan.End()
 		return err
 	}
+	manifestSpan.End()
 
 	finished := time.Now().UTC()
 	job.Status = "done"
@@ -143,5 +164,15 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) error
 	job.RootChainHash = &rootHash
 	job.Signature = &signature
 	job.Error = nil
-	return e.store.UpdateExportJob(ctx, job)
+	if err := e.store.UpdateExportJob(ctx, job); err != nil {
+		return err
+	}
+	log.Printf(
+		"export_done tenant_id=%s export_id=%s event_count=%d duration=%s",
+		job.TenantID,
+		job.ExportID,
+		eventCount,
+		time.Since(started),
+	)
+	return nil
 }

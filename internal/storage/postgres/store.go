@@ -39,6 +39,14 @@ func (s *Store) EnsureTenant(ctx context.Context, tenantID string) error {
 		VALUES ($1, $1)
 		ON CONFLICT (tenant_id) DO NOTHING
 	`, tenantID)
+	if err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `
+		INSERT INTO tenant_cursors (tenant_id, last_seq, last_chain_hash)
+		VALUES ($1, 0, NULL)
+		ON CONFLICT (tenant_id) DO NOTHING
+	`, tenantID)
 	return err
 }
 

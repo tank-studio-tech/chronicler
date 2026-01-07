@@ -60,3 +60,12 @@ Receipt fields:
   - payload size exceeds the limit
 - `503 Service Unavailable` if the idempotency layer is unavailable.
 - `500 Internal Server Error` for unexpected ingest failures.
+
+## Acceptance criteria
+- A valid batch returns `200 OK` with receipts containing `event_id`, `seq`, `received_at`, `payload_hash`, and `chain_hash`.
+- Payloads are written to object storage at `payloads/<tenant_id>/<event_id>.json`.
+- Batches above `MAX_BATCH_SIZE` or payloads above `MAX_PAYLOAD_BYTES` are rejected with `400`.
+
+## How to test
+- Automated: run `INTEGRATION_TESTS=1 go test ./internal/integration -run TestIngestAndVerify`.
+- Manual: send the example request in the README and confirm the response includes receipts.

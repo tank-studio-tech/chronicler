@@ -39,7 +39,7 @@ func (s *IngestService) IngestBatch(ctx context.Context, tenantID string, source
 		return nil, err
 	}
 
-	now := time.Now().UTC()
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	entries := make([]postgres.LedgerEntry, 0, len(batch.Events))
 	receipts := make([]model.Receipt, 0, len(batch.Events))
 
