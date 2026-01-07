@@ -1,0 +1,62 @@
+# Event Ingest (Batch)
+
+## Summary
+Chronicler ingests batches of audit events via `POST /v1/events:batch` and returns receipts with
+sequence numbers and hashes for each event.
+
+## Request
+- **Endpoint:** `POST /v1/events:batch`
+- **Headers:**
+  - `Idempotency-Key` (required)
+  - `X-Source-System` (optional)
+  - `X-Tenant-ID` (optional; defaults to `DEFAULT_TENANT_ID`)
+- **Body:** JSON object with `events`, an array of event payloads.
+
+Example body:
+```json
+{
+  "events": [
+    {
+      "event_type": "deploy",
+      "occurred_at": "2026-01-05T12:34:56.123Z",
+      "actor": {"type": "user", "id": "u_123"},
+      "subject": {"type": "service", "id": "svc_1"},
+      "metadata": {"env": "prod"}
+    }
+  ]
+}
+```
+
+## Processing rules
+- Batches larger than `MAX_BATCH_SIZE` are rejected.
+- Each event payload is serialized to canonical JSON with lexicographically sorted keys.
+- `payload_hash` is computed as `sha256:<hex>` over the canonical JSON bytes.
+- Events are assigned IDs in the form `evt_<ULID>`.
+- Events are sequenced per tenant. Each entry stores:
+  - `seq`: monotonically increasing per tenant
+  - `received_at`: current UTC time
+  - `prev_chain_hash`: previous entry's `chain_hash` (nullable for the first entry)
+  - `chain_hash`: `sha256(payload_hash + "\n" + prev_chain_hash + "\n" + received_at)`
+- Payloads are encrypted and written to object storage at
+  `payloads/<tenant_id>/<event_id>.json`.
+- The optional `X-Source-System` header is stored alongside the entry.
+
+## Response
+- **Status:** `200 OK`
+- **Body:** `{ "receipts": [ ... ] }`
+
+Receipt fields:
+- `event_id`
+- `seq`
+- `received_at`
+- `payload_hash`
+- `chain_hash`
+
+## Failure modes
+- `400 Bad Request` when:
+  - `Idempotency-Key` is missing
+  - JSON is invalid or contains unknown fields
+  - batch size exceeds the limit
+  - payload size exceeds the limit
+- `503 Service Unavailable` if the idempotency layer is unavailable.
+- `500 Internal Server Error` for unexpected ingest failures.
