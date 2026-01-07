@@ -16,13 +16,15 @@ make migrate
 
 The API listens on `http://localhost:8080`.
 
+Chronicler runs without API keys. Each request is associated with the tenant from `DEFAULT_TENANT_ID`
+(or an explicit `X-Tenant-ID` header), and the tenant record is created automatically if it does not exist.
+
 ## API examples
 
 ### Ingest batch
 
 ```bash
 curl -X POST http://localhost:8080/v1/events:batch \
-  -H "Authorization: Bearer <api_key>" \
   -H "Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000" \
   -H "Content-Type: application/json" \
   -d '{"events":[{"event_type":"deploy","occurred_at":"2026-01-05T12:34:56.123Z","actor":{"type":"user","id":"u_123"},"subject":{"type":"service","id":"svc_1"},"metadata":{"env":"prod"}}]}'
@@ -48,21 +50,20 @@ Response:
 
 ```bash
 curl "http://localhost:8080/v1/verify?payload_hash=sha256:<hex>" \
-  -H "Authorization: Bearer <api_key>"
+  -H "X-Tenant-ID: default"
 ```
 
 ### Export job
 
 ```bash
 curl -X POST http://localhost:8080/v1/exports \
-  -H "Authorization: Bearer <api_key>" \
   -H "Content-Type: application/json" \
   -d '{"range_start":"2026-01-01T00:00:00Z","range_end":"2026-03-31T23:59:59Z","format":"jsonl.gz"}'
 ```
 
 ```bash
 curl http://localhost:8080/v1/exports/<export_id> \
-  -H "Authorization: Bearer <api_key>"
+  -H "X-Tenant-ID: default"
 ```
 
 ## Receipts & hashing
@@ -84,10 +85,9 @@ jobs:
       - name: Post audit event
         env:
           NOTARIS_URL: ${{ secrets.NOTARIS_URL }}
-          NOTARIS_API_KEY: ${{ secrets.NOTARIS_API_KEY }}
         run: |
           curl -X POST "$NOTARIS_URL/v1/events:batch" \
-            -H "Authorization: Bearer $NOTARIS_API_KEY" \
+            -H "X-Tenant-ID: default" \
             -H "Idempotency-Key: $GITHUB_RUN_ID" \
             -H "Content-Type: application/json" \
             -d '{"events":[{"event_type":"deploy_approval","occurred_at":"'"$(date -u +%FT%TZ)"'","actor":{"type":"github","id":"'"$GITHUB_ACTOR"'"},"subject":{"type":"workflow","id":"'"$GITHUB_WORKFLOW"'"},"metadata":{"run_id":"'"$GITHUB_RUN_ID"'"}}]}'

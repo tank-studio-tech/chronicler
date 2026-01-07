@@ -33,21 +33,13 @@ func (s *Store) BeginTx(ctx context.Context) (pgx.Tx, error) {
 	return s.pool.BeginTx(ctx, pgx.TxOptions{})
 }
 
-type APIKey struct {
-	KeyID     string
-	TenantID  string
-	KeyHash   string
-	RevokedAt *time.Time
-}
-
-func (s *Store) GetAPIKey(ctx context.Context, keyID string) (APIKey, error) {
-	var apiKey APIKey
-	err := s.pool.QueryRow(ctx, `
-		SELECT key_id, tenant_id, key_hash, revoked_at
-		FROM api_keys
-		WHERE key_id = $1
-	`, keyID).Scan(&apiKey.KeyID, &apiKey.TenantID, &apiKey.KeyHash, &apiKey.RevokedAt)
-	return apiKey, err
+func (s *Store) EnsureTenant(ctx context.Context, tenantID string) error {
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO tenants (tenant_id, name)
+		VALUES ($1, $1)
+		ON CONFLICT (tenant_id) DO NOTHING
+	`, tenantID)
+	return err
 }
 
 func (s *Store) GetIdempotencyResponse(ctx context.Context, tenantID, key string, ttl time.Duration) ([]byte, error) {

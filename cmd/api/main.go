@@ -13,7 +13,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/go-chi/chi/v5"
 
-	"chronicler/internal/auth"
 	appconfig "chronicler/internal/config"
 	apihttp "chronicler/internal/http"
 	"chronicler/internal/service"
@@ -57,12 +56,11 @@ func main() {
 		Verify:      verifyService,
 		Export:      exportService,
 		Idempotency: idempotencyService,
-		Limiter:     apihttp.NewRateLimiter(cfg.RateLimitPerMinute),
 	}
 
 	router := apihttp.NewRouter(handler)
 	root := chi.NewRouter()
-	root.Use(auth.Middleware(store))
+	root.Use(apihttp.TenantMiddleware(store, cfg.DefaultTenantID))
 	root.Mount("/", router)
 
 	srv := &http.Server{
