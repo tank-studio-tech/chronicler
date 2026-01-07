@@ -1,24 +1,78 @@
 # Chronicler
 
-Audit-grade event logging API (v0.1) for ingesting, verifying, and exporting immutable audit events.
+**Audit-grade, append-only event ledger** for recording, verifying, and exporting immutable audit evidence.
 
-License: Business Source License 1.1 (BSL).
-Production use is permitted. Offering Chronicler as a hosted service requires a commercial license.
+Chronicler is designed for teams that need **provable integrity** of operational events
+(e.g. deployments, approvals, access changes) without turning logs into a product.
 
-## What Chronicler is / is not
+---
 
-**Chronicler is:**
-- An append-only audit ledger per tenant with receipts and verification.
-- A system for signed, deterministic exports of ledger events.
+## License
 
-**Chronicler is not:**
-- A SIEM, log search UI, or analytics platform.
-- A policy engine or compliance automation tool.
-- A hosted service with built-in auth beyond header-based tenancy.
+Chronicler is licensed under the **Business Source License 1.1 (BSL)**.
 
-## API examples
+* Production use is permitted.
+* Offering Chronicler as a hosted or managed service requires a commercial license.
 
-### Ingest batch
+See [`LICENSE`](./LICENSE) for details.
+
+---
+
+## What Chronicler Is (and Is Not)
+
+### Chronicler **is**
+
+* An **append-only audit ledger** scoped per tenant.
+* A system that issues **receipts** for ingested events.
+* A system for **verifiable, deterministic, signed exports** of audit data.
+* A building block for SOC2 / ISO / internal audit evidence pipelines.
+
+### Chronicler **is not**
+
+* A SIEM, log search engine, or analytics platform.
+* A policy engine or compliance automation tool.
+* A hosted service with built-in authentication, authorization, or rate limiting.
+* A replacement for your existing logging or monitoring stack.
+
+Security controls such as authentication, authorization, and rate limiting are **explicitly expected to be enforced by infrastructure** (API gateway, ingress, service mesh, etc.).
+
+---
+
+## Core Concepts
+
+### Immutability
+
+Events are **append-only**. Once accepted, they cannot be modified or deleted.
+
+### Receipts
+
+Each ingested event returns a receipt containing:
+
+* a monotonically increasing sequence number
+* a payload hash
+* a chain hash linking it to previous events
+
+### Verification
+
+Events can be verified later using their payload hash to prove they were:
+
+* received
+* ordered
+* not tampered with
+
+### Deterministic Exports
+
+Exports are:
+
+* ordered deterministically
+* signed
+* reproducible byte-for-byte for the same tenant and time range
+
+---
+
+## API Overview
+
+### Ingest a Batch of Events
 
 ```bash
 curl -X POST http://localhost:8080/v1/events:batch \
@@ -43,14 +97,14 @@ Response:
 }
 ```
 
-### Verify by payload hash
+### Verify an Event
 
 ```bash
 curl "http://localhost:8080/v1/verify?payload_hash=sha256:<hex>" \
   -H "X-Tenant-ID: default"
 ```
 
-### Export job
+### Create and Fetch an Export
 
 ```bash
 curl -X POST http://localhost:8080/v1/exports \
@@ -63,44 +117,72 @@ curl http://localhost:8080/v1/exports/<export_id> \
   -H "X-Tenant-ID: default"
 ```
 
-## Receipts & hashing
+---
 
-- `payload_hash` is `sha256:<hex>` over canonical JSON bytes (lexicographically sorted keys).
-- `chain_hash` is `sha256(payload_hash + "\n" + prev_chain_hash + "\n" + received_at)` per tenant.
+## Hashing & Integrity Model
 
-## Local quickstart
+* `payload_hash`
+  `sha256` over canonical JSON bytes (lexicographically sorted keys).
+
+* `chain_hash`
+  `sha256(payload_hash + "\n" + prev_chain_hash + "\n" + received_at)`
+  evaluated per tenant.
+
+This creates a tamper-evident chain of events.
+
+---
+
+## Quickstart (Local)
 
 ```bash
 cp .env.example .env
-# Replace MASTER_KEY_B64 + EXPORT_SIGNING_KEY_B64 with real values.
 make up
 make migrate
 ```
 
 The API listens on `http://localhost:8080`.
 
-Generate keys for `.env` (required by the API). This is just a convenience helper; you can use any method you prefer as long as the values meet the requirements below.
+### Keys
+
+Generate keys using the helper:
 
 ```bash
 make keys
 ```
 
-Key requirements:
-- `MASTER_KEY_B64`: base64-encoded 32-byte key.
-- `EXPORT_SIGNING_KEY_B64`: base64-encoded 64-byte Ed25519 private key (seed + public key).
-  
-- Optional manual rotation:
-  - `EXPORT_SIGNING_KEYS_B64`: `key_id:base64` pairs for one or more keys.
-  - `EXPORT_SIGNING_ACTIVE_KID`: key ID to use for new exports.
-  - `EXPORT_SIGNING_KEY_ID`: key ID when using `EXPORT_SIGNING_KEY_B64` (default `v0.1`).
+Required keys:
 
-Chronicler runs without API keys. Each request is associated with the tenant from `DEFAULT_TENANT_ID`
-(or an explicit `X-Tenant-ID` header), and the tenant record is created automatically if it does not exist.
+* `MASTER_KEY_B64`: base64-encoded 32-byte encryption key.
+* `EXPORT_SIGNING_KEY_B64`: base64-encoded Ed25519 private key (64 bytes).
+
+Optional manual rotation:
+
+* `EXPORT_SIGNING_KEYS_B64`: `key_id:base64` pairs.
+* `EXPORT_SIGNING_ACTIVE_KID`: key used for new exports.
+* `EXPORT_SIGNING_KEY_ID`: key ID when using a single signing key (default: `v0.1`).
+
+---
+
+## Tenancy & Security Boundaries
+
+Chronicler does **not** implement API authentication or rate limiting.
+
+* Tenancy is identified via `X-Tenant-ID` (or `DEFAULT_TENANT_ID`).
+* Tenant records are created automatically if they do not exist.
+
+Access control, identity, and rate limiting **must be enforced externally**
+(e.g. ingress, gateway, service mesh).
+
+This design enables safe self-hosting across environments.
+
+---
 
 ## Observability
 
-Chronicler emits request logs (always on, includes a `request_id`) and can export traces via OpenTelemetry (OTLP/HTTP).
-Tracing is off by default; to enable it, configure:
+* Request logging is always enabled and includes a `request_id`.
+* OpenTelemetry tracing is supported (disabled by default).
+
+Enable tracing:
 
 ```bash
 OTEL_ENABLED=true
@@ -109,7 +191,11 @@ OTEL_SERVICE_NAME=chronicler
 OTEL_SERVICE_VERSION=dev
 ```
 
-## Example integration (GitHub Action)
+No payloads or PII are emitted via logs, traces, or metrics.
+
+---
+
+## Example Integration (GitHub Actions)
 
 ```yaml
 name: Notify Chronicler
@@ -131,7 +217,17 @@ jobs:
             -d '{"events":[{"event_type":"deploy_approval","occurred_at":"'"$(date -u +%FT%TZ)"'","actor":{"type":"github","id":"'"$GITHUB_ACTOR"'"},"subject":{"type":"workflow","id":"'"$GITHUB_WORKFLOW"'"},"metadata":{"run_id":"'"$GITHUB_RUN_ID"'"}}]}'
 ```
 
-## Development tasks
+---
+
+## Development & Contributing
+
+Chronicler follows **Spec-Driven Development**.
+
+* `/specs` defines current system behavior.
+* Specs must be updated before or alongside code changes.
+* If code and spec diverge, update the spec first.
+
+Common tasks:
 
 ```bash
 make up
@@ -139,47 +235,10 @@ make migrate
 make test
 ```
 
-Integration tests (requires Postgres + MinIO running):
+Integration tests:
 
 ```bash
 INTEGRATION_TESTS=1 go test ./internal/integration
-INTEGRATION_TESTS=1 go test ./internal/jobs -run TestExportJobWritesArtifacts
 ```
 
-If your `.env` uses Docker service hostnames (like `postgres`/`minio`), set overrides for local runs:
-
-```bash
-TEST_DATABASE_URL=postgres://chronicler:chronicler@localhost:5432/chronicler?sslmode=disable \
-TEST_S3_ENDPOINT=http://localhost:9000 \
-INTEGRATION_TESTS=1 go test ./internal/integration
-```
-
-## Kubernetes deployment (kustomize)
-
-The manifests in `deploy/k8s` assume you provide external Postgres and S3-compatible storage
-(for example, RDS and MinIO). Update the `ConfigMap` and `Secret` with your real connection
-details before applying.
-
-```bash
-kubectl apply -k deploy/k8s
-```
-
-Sample secret values (edit `deploy/k8s/secret.yaml`):
-
-```yaml
-stringData:
-  MASTER_KEY_B64: "<base64-key>"
-  EXPORT_SIGNING_KEY_B64: "<base64-key>"
-  DATABASE_URL: "postgres://chronicler:<password>@<host>:5432/chronicler?sslmode=require"
-  S3_ACCESS_KEY_ID: "<access-key>"
-  S3_SECRET_ACCESS_KEY: "<secret-key>"
-```
-
-Sample config values (edit `deploy/k8s/configmap.yaml`):
-
-```yaml
-data:
-  S3_ENDPOINT: "https://s3.<region>.amazonaws.com"
-  S3_BUCKET: "chronicler"
-  DEFAULT_TENANT_ID: "default"
-```
+See [`AGENTS.md`](./AGENTS.md) and [`CONTRIBUTING.md`](./CONTRIBUTING.md) for details.
