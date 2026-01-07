@@ -5,34 +5,6 @@ Audit-grade event logging API (v0.1) for ingesting, verifying, and exporting imm
 License: Business Source License 1.1 (BSL).
 Production use is permitted. Offering Chronicler as a hosted service requires a commercial license.
 
-## Quickstart
-
-```bash
-cp .env.example .env
-# Replace MASTER_KEY_B64 + EXPORT_SIGNING_KEY_B64 with real values.
-make up
-make migrate
-```
-
-The API listens on `http://localhost:8080`.
-
-Generate keys for `.env` (required by the API). This is just a convenience helper; you can use any method you prefer as long as the values meet the requirements below.
-
-```bash
-make keys
-```
-
-Key requirements:
-- `MASTER_KEY_B64`: base64-encoded 32-byte key.
-- `EXPORT_SIGNING_KEY_B64`: base64-encoded 64-byte Ed25519 private key (seed + public key).
-- Optional manual rotation:
-  - `EXPORT_SIGNING_KEYS_B64`: `key_id:base64` pairs for one or more keys.
-  - `EXPORT_SIGNING_ACTIVE_KID`: key ID to use for new exports.
-  - `EXPORT_SIGNING_KEY_ID`: key ID when using `EXPORT_SIGNING_KEY_B64` (default `v0.1`).
-
-Chronicler runs without API keys. Each request is associated with the tenant from `DEFAULT_TENANT_ID`
-(or an explicit `X-Tenant-ID` header), and the tenant record is created automatically if it does not exist.
-
 ## What Chronicler is / is not
 
 **Chronicler is:**
@@ -43,18 +15,6 @@ Chronicler runs without API keys. Each request is associated with the tenant fro
 - A SIEM, log search UI, or analytics platform.
 - A policy engine or compliance automation tool.
 - A hosted service with built-in auth beyond header-based tenancy.
-
-## Observability
-
-Chronicler emits request logs (always on, includes a `request_id`) and can export traces via OpenTelemetry (OTLP/HTTP).
-Tracing is off by default; to enable it, configure:
-
-```bash
-OTEL_ENABLED=true
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-OTEL_SERVICE_NAME=chronicler
-OTEL_SERVICE_VERSION=dev
-```
 
 ## API examples
 
@@ -107,6 +67,47 @@ curl http://localhost:8080/v1/exports/<export_id> \
 
 - `payload_hash` is `sha256:<hex>` over canonical JSON bytes (lexicographically sorted keys).
 - `chain_hash` is `sha256(payload_hash + "\n" + prev_chain_hash + "\n" + received_at)` per tenant.
+
+## Local quickstart
+
+```bash
+cp .env.example .env
+# Replace MASTER_KEY_B64 + EXPORT_SIGNING_KEY_B64 with real values.
+make up
+make migrate
+```
+
+The API listens on `http://localhost:8080`.
+
+Generate keys for `.env` (required by the API). This is just a convenience helper; you can use any method you prefer as long as the values meet the requirements below.
+
+```bash
+make keys
+```
+
+Key requirements:
+- `MASTER_KEY_B64`: base64-encoded 32-byte key.
+- `EXPORT_SIGNING_KEY_B64`: base64-encoded 64-byte Ed25519 private key (seed + public key).
+  
+- Optional manual rotation:
+  - `EXPORT_SIGNING_KEYS_B64`: `key_id:base64` pairs for one or more keys.
+  - `EXPORT_SIGNING_ACTIVE_KID`: key ID to use for new exports.
+  - `EXPORT_SIGNING_KEY_ID`: key ID when using `EXPORT_SIGNING_KEY_B64` (default `v0.1`).
+
+Chronicler runs without API keys. Each request is associated with the tenant from `DEFAULT_TENANT_ID`
+(or an explicit `X-Tenant-ID` header), and the tenant record is created automatically if it does not exist.
+
+## Observability
+
+Chronicler emits request logs (always on, includes a `request_id`) and can export traces via OpenTelemetry (OTLP/HTTP).
+Tracing is off by default; to enable it, configure:
+
+```bash
+OTEL_ENABLED=true
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+OTEL_SERVICE_NAME=chronicler
+OTEL_SERVICE_VERSION=dev
+```
 
 ## Example integration (GitHub Action)
 
