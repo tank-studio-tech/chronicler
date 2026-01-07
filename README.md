@@ -119,6 +119,30 @@ curl http://localhost:8080/v1/exports/<export_id> \
 
 ---
 
+### Example Integration with GitHub Actions
+
+```yaml
+name: Notify Chronicler
+on:
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post audit event
+        env:
+          CHRONICLER_URL: ${{ secrets.CHRONICLER_URL }}
+        run: |
+          curl -X POST "$CHRONICLER_URL/v1/events:batch" \
+            -H "X-Tenant-ID: default" \
+            -H "Idempotency-Key: $GITHUB_RUN_ID" \
+            -H "Content-Type: application/json" \
+            -d '{"events":[{"event_type":"deploy_approval","occurred_at":"'"$(date -u +%FT%TZ)"'","actor":{"type":"github","id":"'"$GITHUB_ACTOR"'"},"subject":{"type":"workflow","id":"'"$GITHUB_WORKFLOW"'"},"metadata":{"run_id":"'"$GITHUB_RUN_ID"'"}}]}'
+```
+
+---
+
 ## Hashing & Integrity Model
 
 * `payload_hash`
@@ -129,37 +153,6 @@ curl http://localhost:8080/v1/exports/<export_id> \
   evaluated per tenant.
 
 This creates a tamper-evident chain of events.
-
----
-
-## Quickstart (Local)
-
-```bash
-cp .env.example .env
-make up
-make migrate
-```
-
-The API listens on `http://localhost:8080`.
-
-### Keys
-
-Generate keys using the helper:
-
-```bash
-make keys
-```
-
-Required keys:
-
-* `MASTER_KEY_B64`: base64-encoded 32-byte encryption key.
-* `EXPORT_SIGNING_KEY_B64`: base64-encoded Ed25519 private key (64 bytes).
-
-Optional manual rotation:
-
-* `EXPORT_SIGNING_KEYS_B64`: `key_id:base64` pairs.
-* `EXPORT_SIGNING_ACTIVE_KID`: key used for new exports.
-* `EXPORT_SIGNING_KEY_ID`: key ID when using a single signing key (default: `v0.1`).
 
 ---
 
@@ -195,27 +188,34 @@ No payloads or PII are emitted via logs, traces, or metrics.
 
 ---
 
-## Example Integration (GitHub Actions)
+## Quickstart (Local)
 
-```yaml
-name: Notify Chronicler
-on:
-  workflow_dispatch:
-
-jobs:
-  audit:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Post audit event
-        env:
-          CHRONICLER_URL: ${{ secrets.CHRONICLER_URL }}
-        run: |
-          curl -X POST "$CHRONICLER_URL/v1/events:batch" \
-            -H "X-Tenant-ID: default" \
-            -H "Idempotency-Key: $GITHUB_RUN_ID" \
-            -H "Content-Type: application/json" \
-            -d '{"events":[{"event_type":"deploy_approval","occurred_at":"'"$(date -u +%FT%TZ)"'","actor":{"type":"github","id":"'"$GITHUB_ACTOR"'"},"subject":{"type":"workflow","id":"'"$GITHUB_WORKFLOW"'"},"metadata":{"run_id":"'"$GITHUB_RUN_ID"'"}}]}'
+```bash
+cp .env.example .env
+make up
+make migrate
 ```
+
+The API listens on `http://localhost:8080`.
+
+### Keys
+
+Generate keys using the helper:
+
+```bash
+make keys
+```
+
+Required keys:
+
+* `MASTER_KEY_B64`: base64-encoded 32-byte encryption key.
+* `EXPORT_SIGNING_KEY_B64`: base64-encoded Ed25519 private key (64 bytes).
+
+Optional manual rotation:
+
+* `EXPORT_SIGNING_KEYS_B64`: `key_id:base64` pairs.
+* `EXPORT_SIGNING_ACTIVE_KID`: key used for new exports.
+* `EXPORT_SIGNING_KEY_ID`: key ID when using a single signing key (default: `v0.1`).
 
 ---
 
