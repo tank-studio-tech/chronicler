@@ -148,12 +148,12 @@ func (s *Store) GetExportJob(ctx context.Context, tenantID, exportID string) (Ex
 	var job ExportJob
 	err := s.pool.QueryRow(ctx, `
 		SELECT export_id, tenant_id, status, requested_at, started_at, finished_at, range_start, range_end, format,
-			artifact_ptr, root_chain_hash, signature, error
+			artifact_ptr, root_chain_hash, signature, signing_key_id, error
 		FROM export_jobs
 		WHERE tenant_id = $1 AND export_id = $2
 	`, tenantID, exportID).Scan(
 		&job.ExportID, &job.TenantID, &job.Status, &job.RequestedAt, &job.StartedAt, &job.FinishedAt,
-		&job.RangeStart, &job.RangeEnd, &job.Format, &job.ArtifactPtr, &job.RootChainHash, &job.Signature, &job.Error,
+		&job.RangeStart, &job.RangeEnd, &job.Format, &job.ArtifactPtr, &job.RootChainHash, &job.Signature, &job.SigningKeyID, &job.Error,
 	)
 	return job, err
 }
@@ -171,6 +171,7 @@ type ExportJob struct {
 	ArtifactPtr   *string
 	RootChainHash *string
 	Signature     *string
+	SigningKeyID  *string
 	Error         *string
 }
 
@@ -188,7 +189,7 @@ func (s *Store) ClaimNextExportJob(ctx context.Context) (ExportJob, error) {
 
 	err = tx.QueryRow(ctx, `
 		SELECT export_id, tenant_id, status, requested_at, started_at, finished_at, range_start, range_end, format,
-			artifact_ptr, root_chain_hash, signature, error
+			artifact_ptr, root_chain_hash, signature, signing_key_id, error
 		FROM export_jobs
 		WHERE status = 'queued'
 		ORDER BY requested_at
@@ -196,7 +197,7 @@ func (s *Store) ClaimNextExportJob(ctx context.Context) (ExportJob, error) {
 		LIMIT 1
 	`).Scan(
 		&job.ExportID, &job.TenantID, &job.Status, &job.RequestedAt, &job.StartedAt, &job.FinishedAt,
-		&job.RangeStart, &job.RangeEnd, &job.Format, &job.ArtifactPtr, &job.RootChainHash, &job.Signature, &job.Error,
+		&job.RangeStart, &job.RangeEnd, &job.Format, &job.ArtifactPtr, &job.RootChainHash, &job.Signature, &job.SigningKeyID, &job.Error,
 	)
 	if err != nil {
 		_ = tx.Rollback(ctx)
@@ -232,10 +233,11 @@ func (s *Store) UpdateExportJob(ctx context.Context, job ExportJob) error {
 			artifact_ptr = $8,
 			root_chain_hash = $9,
 			signature = $10,
-			error = $11
+			signing_key_id = $11,
+			error = $12
 		WHERE export_id = $1
 	`, job.ExportID, job.Status, job.StartedAt, job.FinishedAt, job.RangeStart, job.RangeEnd,
-		job.Format, job.ArtifactPtr, job.RootChainHash, job.Signature, job.Error)
+		job.Format, job.ArtifactPtr, job.RootChainHash, job.Signature, job.SigningKeyID, job.Error)
 	return err
 }
 

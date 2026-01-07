@@ -32,6 +32,7 @@ type ExportJob struct {
 	ArtifactPtr  *string    `json:"artifact_ptr,omitempty"`
 	RootChain    *string    `json:"root_chain_hash,omitempty"`
 	Signature    *string    `json:"signature,omitempty"`
+	SigningKeyID *string    `json:"signing_key_id,omitempty"`
 	ErrorMessage *string    `json:"error,omitempty"`
 }
 

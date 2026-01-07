@@ -37,7 +37,7 @@ func TestManifestJSON(t *testing.T) {
 		RangeEnd:   time.Date(2024, 2, 1, 0, 0, 0, 0, time.UTC),
 		Format:     "jsonl.gz",
 	}
-	payload, err := ManifestJSON("tenant_123", job, 2, 10, 11, "sha256:root", "sig")
+	payload, err := ManifestJSON("tenant_123", job, 2, 10, 11, "sha256:root", "sig", "key-1")
 	if err != nil {
 		t.Fatalf("ManifestJSON returned error: %v", err)
 	}

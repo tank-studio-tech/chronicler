@@ -63,6 +63,7 @@ func mapExportJob(job postgres.ExportJob) model.ExportJob {
 		ArtifactPtr:  job.ArtifactPtr,
 		RootChain:    job.RootChainHash,
 		Signature:    job.Signature,
+		SigningKeyID: job.SigningKeyID,
 		ErrorMessage: job.Error,
 	}
 }
@@ -81,7 +82,7 @@ func ParseHashBytes(hash string) ([]byte, error) {
 	return hex.DecodeString(hash[len(prefix):])
 }
 
-func ManifestJSON(tenantID string, job postgres.ExportJob, eventCount int, firstSeq, lastSeq int64, rootHash, signature string) ([]byte, error) {
+func ManifestJSON(tenantID string, job postgres.ExportJob, eventCount int, firstSeq, lastSeq int64, rootHash, signature, signingKeyID string) ([]byte, error) {
 	manifest := map[string]any{
 		"tenant_id":       tenantID,
 		"range_start":     job.RangeStart,
@@ -96,7 +97,7 @@ func ManifestJSON(tenantID string, job postgres.ExportJob, eventCount int, first
 			"hash":      "SHA-256",
 			"signature": "Ed25519",
 		},
-		"signing_key_id": "v0.1",
+		"signing_key_id": signingKeyID,
 	}
 	return json.MarshalIndent(manifest, "", "  ")
 }

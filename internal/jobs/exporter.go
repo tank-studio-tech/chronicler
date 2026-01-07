@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"time"
 
@@ -74,7 +75,7 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) (err 
 
 	started := time.Now()
 	var buffer bytes.Buffer
-	gzipWriter := gzip.NewWriter(&buffer)
+	gzipWriter := newDeterministicGzipWriter(&buffer)
 	defer gzipWriter.Close()
 
 	rootHash := ""
@@ -92,25 +93,7 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) (err 
 			break
 		}
 		for _, entry := range entries {
-			line := map[string]any{
-				"seq":             entry.Seq,
-				"event_id":        entry.EventID,
-				"received_at":     entry.ReceivedAt,
-				"occurred_at":     entry.OccurredAt,
-				"source_system":   entry.SourceSystem,
-				"payload_hash":    entry.PayloadHash,
-				"prev_chain_hash": entry.PrevChainHash,
-				"chain_hash":      entry.ChainHash,
-				"payload_ptr":     entry.PayloadPtr,
-			}
-			payload, err := json.Marshal(line)
-			if err != nil {
-				return err
-			}
-			if _, err := gzipWriter.Write(payload); err != nil {
-				return err
-			}
-			if _, err := gzipWriter.Write([]byte("\n")); err != nil {
+			if err := writeExportLine(gzipWriter, entry); err != nil {
 				return err
 			}
 
@@ -145,7 +128,7 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) (err 
 		return err
 	}
 
-	manifestBytes, err := service.ManifestJSON(job.TenantID, job, eventCount, firstSeq, lastSeq, rootHash, signature)
+	manifestBytes, err := service.ManifestJSON(job.TenantID, job, eventCount, firstSeq, lastSeq, rootHash, signature, e.cfg.ExportSigningKeyID)
 	if err != nil {
 		return err
 	}
@@ -163,6 +146,7 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) (err 
 	job.ArtifactPtr = &artifactPtr
 	job.RootChainHash = &rootHash
 	job.Signature = &signature
+	job.SigningKeyID = &e.cfg.ExportSigningKeyID
 	job.Error = nil
 	if err := e.store.UpdateExportJob(ctx, job); err != nil {
 		return err
@@ -175,4 +159,48 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) (err 
 		time.Since(started),
 	)
 	return nil
+}
+
+type exportLine struct {
+	Seq           int64      `json:"seq"`
+	EventID       string     `json:"event_id"`
+	ReceivedAt    time.Time  `json:"received_at"`
+	OccurredAt    *time.Time `json:"occurred_at"`
+	SourceSystem  *string    `json:"source_system"`
+	PayloadHash   string     `json:"payload_hash"`
+	PrevChainHash *string    `json:"prev_chain_hash"`
+	ChainHash     string     `json:"chain_hash"`
+	PayloadPtr    string     `json:"payload_ptr"`
+}
+
+func writeExportLine(w io.Writer, entry postgres.LedgerEntry) error {
+	line := exportLine{
+		Seq:           entry.Seq,
+		EventID:       entry.EventID,
+		ReceivedAt:    entry.ReceivedAt,
+		OccurredAt:    entry.OccurredAt,
+		SourceSystem:  entry.SourceSystem,
+		PayloadHash:   entry.PayloadHash,
+		PrevChainHash: entry.PrevChainHash,
+		ChainHash:     entry.ChainHash,
+		PayloadPtr:    entry.PayloadPtr,
+	}
+	payload, err := json.Marshal(line)
+	if err != nil {
+		return err
+	}
+	if _, err := w.Write(payload); err != nil {
+		return err
+	}
+	if _, err := w.Write([]byte("\n")); err != nil {
+		return err
+	}
+	return nil
+}
+
+func newDeterministicGzipWriter(writer io.Writer) *gzip.Writer {
+	gzipWriter := gzip.NewWriter(writer)
+	gzipWriter.Header.ModTime = time.Unix(0, 0).UTC()
+	gzipWriter.Header.OS = 255
+	return gzipWriter
 }

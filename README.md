@@ -25,9 +25,24 @@ make keys
 Key requirements:
 - `MASTER_KEY_B64`: base64-encoded 32-byte key.
 - `EXPORT_SIGNING_KEY_B64`: base64-encoded 64-byte Ed25519 private key (seed + public key).
+- Optional manual rotation:
+  - `EXPORT_SIGNING_KEYS_B64`: `key_id:base64` pairs for one or more keys.
+  - `EXPORT_SIGNING_ACTIVE_KID`: key ID to use for new exports.
+  - `EXPORT_SIGNING_KEY_ID`: key ID when using `EXPORT_SIGNING_KEY_B64` (default `v0.1`).
 
 Chronicler runs without API keys. Each request is associated with the tenant from `DEFAULT_TENANT_ID`
 (or an explicit `X-Tenant-ID` header), and the tenant record is created automatically if it does not exist.
+
+## What Chronicler is / is not
+
+**Chronicler is:**
+- An append-only audit ledger per tenant with receipts and verification.
+- A system for signed, deterministic exports of ledger events.
+
+**Chronicler is not:**
+- A SIEM, log search UI, or analytics platform.
+- A policy engine or compliance automation tool.
+- A hosted service with built-in auth beyond header-based tenancy.
 
 ## Observability
 
