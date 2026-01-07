@@ -84,9 +84,9 @@ jobs:
     steps:
       - name: Post audit event
         env:
-          NOTARIS_URL: ${{ secrets.NOTARIS_URL }}
+          CHRONICLER_URL: ${{ secrets.CHRONICLER_URL }}
         run: |
-          curl -X POST "$NOTARIS_URL/v1/events:batch" \
+          curl -X POST "$CHRONICLER_URL/v1/events:batch" \
             -H "X-Tenant-ID: default" \
             -H "Idempotency-Key: $GITHUB_RUN_ID" \
             -H "Content-Type: application/json" \
@@ -99,4 +99,34 @@ jobs:
 make up
 make migrate
 make test
+```
+
+## Kubernetes deployment (kustomize)
+
+The manifests in `deploy/k8s` assume you provide external Postgres and S3-compatible storage
+(for example, RDS and MinIO). Update the `ConfigMap` and `Secret` with your real connection
+details before applying.
+
+```bash
+kubectl apply -k deploy/k8s
+```
+
+Sample secret values (edit `deploy/k8s/secret.yaml`):
+
+```yaml
+stringData:
+  MASTER_KEY_B64: "<base64-key>"
+  EXPORT_SIGNING_KEY_B64: "<base64-key>"
+  DATABASE_URL: "postgres://chronicler:<password>@<host>:5432/chronicler?sslmode=require"
+  S3_ACCESS_KEY_ID: "<access-key>"
+  S3_SECRET_ACCESS_KEY: "<secret-key>"
+```
+
+Sample config values (edit `deploy/k8s/configmap.yaml`):
+
+```yaml
+data:
+  S3_ENDPOINT: "https://s3.<region>.amazonaws.com"
+  S3_BUCKET: "chronicler"
+  DEFAULT_TENANT_ID: "default"
 ```
