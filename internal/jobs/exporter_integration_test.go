@@ -40,6 +40,7 @@ func TestExportJobWritesArtifacts(t *testing.T) {
 		t.Fatalf("db: %v", err)
 	}
 	defer store.Close()
+	ensureExportSchema(t, store)
 
 	s3Client := newS3ClientForWorker(t, cfg)
 	ensureBucketForWorker(t, s3Client, cfg.S3Bucket)
@@ -123,6 +124,26 @@ func ensureKeysForWorker(t *testing.T) {
 	}
 	if os.Getenv("EXPORT_SIGNING_KEY_B64") == "" {
 		os.Setenv("EXPORT_SIGNING_KEY_B64", randomB64ForWorker(t, 64))
+	}
+}
+
+func ensureExportSchema(t *testing.T, store *postgres.Store) {
+	t.Helper()
+	tx, err := store.BeginTx(context.Background())
+	if err != nil {
+		t.Fatalf("begin tx: %v", err)
+	}
+	defer func() {
+		_ = tx.Rollback(context.Background())
+	}()
+	if _, err := tx.Exec(context.Background(), `
+		ALTER TABLE export_jobs
+		ADD COLUMN IF NOT EXISTS signing_key_id TEXT NULL
+	`); err != nil {
+		t.Fatalf("add signing_key_id: %v", err)
+	}
+	if err := tx.Commit(context.Background()); err != nil {
+		t.Fatalf("commit schema: %v", err)
 	}
 }
 
