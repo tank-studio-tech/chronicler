@@ -50,6 +50,7 @@ CREATE TABLE export_jobs (
   artifact_ptr TEXT NULL,
   root_chain_hash TEXT NULL,
   signature TEXT NULL,
+  signing_key_id TEXT NULL,
   error TEXT NULL
 );
 
