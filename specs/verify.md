@@ -33,3 +33,11 @@ If found:
 ## Failure modes
 - `400 Bad Request` if `payload_hash` is missing.
 - `500 Internal Server Error` if the lookup fails.
+
+## Acceptance criteria
+- Unknown payload hashes return `{"exists": false}`.
+- Known payload hashes return `exists: true` and `valid: true` with the stored fields.
+
+## How to test
+- Automated: run `INTEGRATION_TESTS=1 go test ./internal/integration -run TestVerifyNotFound,TestIngestAndVerify`.
+- Manual: ingest a batch, then call `/v1/verify` with the receipt `payload_hash`.

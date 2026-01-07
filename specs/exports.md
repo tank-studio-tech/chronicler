@@ -68,3 +68,12 @@ export job via the API and poll for completion.
     algorithm identifiers, and key ID.
 - On success, the job is marked `done` with artifact pointer, root hash, signature.
 - On failure, the job is marked `failed` and includes the error message.
+
+## Acceptance criteria
+- Creating an export returns `202 Accepted` and a queued job ID.
+- Export worker writes `events.jsonl.gz` and `manifest.json` for the job.
+- Completed jobs report `status: done` with `artifact_ptr`, `root_chain_hash`, and `signature`.
+
+## How to test
+- Automated: run `INTEGRATION_TESTS=1 go test ./internal/jobs -run TestExportJobWritesArtifacts`.
+- Manual: create an export, wait for the worker, then download and inspect `events.jsonl.gz`.

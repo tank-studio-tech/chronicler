@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
@@ -14,6 +15,7 @@ import (
 
 	"chronicler/internal/config"
 	"chronicler/internal/jobs"
+	"chronicler/internal/observability"
 	"chronicler/internal/storage/objectstore"
 	"chronicler/internal/storage/postgres"
 )
@@ -26,6 +28,24 @@ func main() {
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
+
+	shutdown, err := observability.Setup(ctx, observability.Config{
+		Enabled:        cfg.OtelEnabled,
+		ServiceName:    cfg.OtelServiceName + "-worker",
+		ServiceVersion: cfg.OtelServiceVersion,
+		Environment:    cfg.Env,
+		Endpoint:       cfg.OtelExporterEndpoint,
+	})
+	if err != nil {
+		log.Fatalf("otel: %v", err)
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := shutdown(shutdownCtx); err != nil {
+			log.Printf("otel shutdown: %v", err)
+		}
+	}()
 
 	store, err := postgres.New(ctx, cfg.DatabaseURL)
 	if err != nil {

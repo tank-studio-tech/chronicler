@@ -14,3 +14,11 @@ and stored in the request context for downstream services.
 ## Failure modes
 - `503 Service Unavailable` if tenant creation/lookup fails.
 - `401 Unauthorized` if the handler does not receive a tenant in the request context.
+
+## Acceptance criteria
+- Requests without `X-Tenant-ID` use `DEFAULT_TENANT_ID`.
+- Requests with `X-Tenant-ID` use the provided tenant.
+- Tenants are created lazily and stored before ingest/verify/export logic runs.
+
+## How to test
+- Manual: send requests with and without `X-Tenant-ID` and verify the tenant in stored data.

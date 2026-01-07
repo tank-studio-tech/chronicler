@@ -6,44 +6,53 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
 type Config struct {
-	Env               string
-	HTTPAddr          string
-	DatabaseURL       string
-	S3Endpoint        string
-	S3Region          string
-	S3Bucket          string
-	S3AccessKeyID     string
-	S3SecretAccessKey string
-	MasterKey         []byte
-	ExportSigningKey  []byte
-	DefaultTenantID   string
-	MaxBatchSize      int
-	MaxPayloadBytes   int
-	ExportWorkerSleep time.Duration
-	IdempotencyTTL    time.Duration
-	ExportPageSize    int
+	Env                  string
+	HTTPAddr             string
+	DatabaseURL          string
+	S3Endpoint           string
+	S3Region             string
+	S3Bucket             string
+	S3AccessKeyID        string
+	S3SecretAccessKey    string
+	MasterKey            []byte
+	ExportSigningKey     []byte
+	DefaultTenantID      string
+	MaxBatchSize         int
+	MaxPayloadBytes      int
+	ExportWorkerSleep    time.Duration
+	IdempotencyTTL       time.Duration
+	ExportPageSize       int
+	OtelEnabled          bool
+	OtelServiceName      string
+	OtelServiceVersion   string
+	OtelExporterEndpoint string
 }
 
 func Load() (Config, error) {
 	cfg := Config{
-		Env:               getEnv("ENV", "dev"),
-		HTTPAddr:          getEnv("HTTP_ADDR", ":8080"),
-		DatabaseURL:       os.Getenv("DATABASE_URL"),
-		S3Endpoint:        os.Getenv("S3_ENDPOINT"),
-		S3Region:          getEnv("S3_REGION", "us-east-1"),
-		S3Bucket:          os.Getenv("S3_BUCKET"),
-		S3AccessKeyID:     os.Getenv("S3_ACCESS_KEY_ID"),
-		S3SecretAccessKey: os.Getenv("S3_SECRET_ACCESS_KEY"),
-		DefaultTenantID:   getEnv("DEFAULT_TENANT_ID", "default"),
-		MaxBatchSize:      getEnvInt("MAX_BATCH_SIZE", 500),
-		MaxPayloadBytes:   getEnvInt("MAX_PAYLOAD_BYTES", 16*1024),
-		ExportWorkerSleep: getEnvDuration("EXPORT_WORKER_SLEEP", 2*time.Second),
-		IdempotencyTTL:    getEnvDuration("IDEMPOTENCY_TTL", 24*time.Hour),
-		ExportPageSize:    getEnvInt("EXPORT_PAGE_SIZE", 1000),
+		Env:                  getEnv("ENV", "dev"),
+		HTTPAddr:             getEnv("HTTP_ADDR", ":8080"),
+		DatabaseURL:          os.Getenv("DATABASE_URL"),
+		S3Endpoint:           os.Getenv("S3_ENDPOINT"),
+		S3Region:             getEnv("S3_REGION", "us-east-1"),
+		S3Bucket:             os.Getenv("S3_BUCKET"),
+		S3AccessKeyID:        os.Getenv("S3_ACCESS_KEY_ID"),
+		S3SecretAccessKey:    os.Getenv("S3_SECRET_ACCESS_KEY"),
+		DefaultTenantID:      getEnv("DEFAULT_TENANT_ID", "default"),
+		MaxBatchSize:         getEnvInt("MAX_BATCH_SIZE", 500),
+		MaxPayloadBytes:      getEnvInt("MAX_PAYLOAD_BYTES", 16*1024),
+		ExportWorkerSleep:    getEnvDuration("EXPORT_WORKER_SLEEP", 2*time.Second),
+		IdempotencyTTL:       getEnvDuration("IDEMPOTENCY_TTL", 24*time.Hour),
+		ExportPageSize:       getEnvInt("EXPORT_PAGE_SIZE", 1000),
+		OtelEnabled:          getEnvBool("OTEL_ENABLED", false),
+		OtelServiceName:      getEnv("OTEL_SERVICE_NAME", "chronicler"),
+		OtelServiceVersion:   getEnv("OTEL_SERVICE_VERSION", ""),
+		OtelExporterEndpoint: os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"),
 	}
 
 	if cfg.DatabaseURL == "" {
@@ -104,4 +113,16 @@ func getEnvDuration(key string, fallback time.Duration) time.Duration {
 		}
 	}
 	return fallback
+}
+
+func getEnvBool(key string, fallback bool) bool {
+	value := strings.TrimSpace(os.Getenv(key))
+	if value == "" {
+		return fallback
+	}
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		return fallback
+	}
+	return parsed
 }

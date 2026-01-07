@@ -14,3 +14,11 @@ receipts rather than writing new ledger entries.
 ## Failure modes
 - `400 Bad Request` if `Idempotency-Key` is missing.
 - `500 Internal Server Error` if the idempotency record cannot be stored or retrieved.
+
+## Acceptance criteria
+- Replaying the same `Idempotency-Key` returns identical receipts.
+- Replays do not create duplicate ledger entries.
+
+## How to test
+- Automated: run `INTEGRATION_TESTS=1 go test ./internal/integration -run TestIdempotencyReturnsSameReceipts`.
+- Manual: POST the same batch twice with the same `Idempotency-Key` and compare receipts.

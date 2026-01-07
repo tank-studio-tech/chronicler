@@ -16,8 +16,30 @@ make migrate
 
 The API listens on `http://localhost:8080`.
 
+Generate keys for `.env` (required by the API). This is just a convenience helper; you can use any method you prefer as long as the values meet the requirements below.
+
+```bash
+make keys
+```
+
+Key requirements:
+- `MASTER_KEY_B64`: base64-encoded 32-byte key.
+- `EXPORT_SIGNING_KEY_B64`: base64-encoded 64-byte Ed25519 private key (seed + public key).
+
 Chronicler runs without API keys. Each request is associated with the tenant from `DEFAULT_TENANT_ID`
 (or an explicit `X-Tenant-ID` header), and the tenant record is created automatically if it does not exist.
+
+## Observability
+
+Chronicler emits request logs (always on, includes a `request_id`) and can export traces via OpenTelemetry (OTLP/HTTP).
+Tracing is off by default; to enable it, configure:
+
+```bash
+OTEL_ENABLED=true
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+OTEL_SERVICE_NAME=chronicler
+OTEL_SERVICE_VERSION=dev
+```
 
 ## API examples
 
@@ -99,6 +121,21 @@ jobs:
 make up
 make migrate
 make test
+```
+
+Integration tests (requires Postgres + MinIO running):
+
+```bash
+INTEGRATION_TESTS=1 go test ./internal/integration
+INTEGRATION_TESTS=1 go test ./internal/jobs -run TestExportJobWritesArtifacts
+```
+
+If your `.env` uses Docker service hostnames (like `postgres`/`minio`), set overrides for local runs:
+
+```bash
+TEST_DATABASE_URL=postgres://chronicler:chronicler@localhost:5432/chronicler?sslmode=disable \
+TEST_S3_ENDPOINT=http://localhost:9000 \
+INTEGRATION_TESTS=1 go test ./internal/integration
 ```
 
 ## Kubernetes deployment (kustomize)
