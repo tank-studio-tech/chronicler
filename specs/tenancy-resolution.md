@@ -16,6 +16,8 @@ and stored in the request context for downstream services.
 - If an `X-Tenant-ID` header is present and non-empty, it overrides the default tenant.
 - The tenant is ensured in persistent storage on every request; if creation or lookup fails,
   the request is rejected.
+- Tenant key creation is idempotent; if multiple requests attempt to create the same tenant key,
+  the returned DEK always matches the persisted `tenant_keys` record.
 - All HTTP handlers require a tenant ID in context and return `401 Unauthorized` if it is missing.
 
 ## Config
