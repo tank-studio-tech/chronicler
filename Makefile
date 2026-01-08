@@ -2,12 +2,13 @@
 
 TEST_DATABASE_URL ?= postgres://chronicler:chronicler@localhost:5432/chronicler?sslmode=disable
 TEST_S3_ENDPOINT ?= http://localhost:9000
+MIGRATION_FILE ?= migrations/v0.1.0.sql
 
 up:
 	docker-compose up --build
 
 migrate:
-	docker-compose run --rm migrate
+	docker-compose run --rm api /app/chronicler migrate --file /app/$(MIGRATION_FILE)
 
 test:
 	go test ./...
