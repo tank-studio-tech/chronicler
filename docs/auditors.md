@@ -96,7 +96,12 @@ Exports are:
 * Signed using Ed25519
 * Immutable once generated
 
-Multiple exports of the same range produce identical bytes.
+Deterministic artifacts are defined as:
+
+* `events.jsonl.gz` bytes are deterministic for a tenant and time range.
+* `manifest.json` bytes are deterministic for a tenant and time range **when the signing key is the same**.
+  * `manifest.json.generated_at` is set to the range end (UTC).
+  * The manifest signature uses deterministic Ed25519, so identical inputs and key produce identical bytes.
 
 ---
 

@@ -82,22 +82,41 @@ func ParseHashBytes(hash string) ([]byte, error) {
 	return hex.DecodeString(hash[len(prefix):])
 }
 
+type manifestAlgorithms struct {
+	Hash      string `json:"hash"`
+	Signature string `json:"signature"`
+}
+
+type manifestPayload struct {
+	TenantID      string             `json:"tenant_id"`
+	RangeStart    time.Time          `json:"range_start"`
+	RangeEnd      time.Time          `json:"range_end"`
+	GeneratedAt   time.Time          `json:"generated_at"`
+	EventCount    int                `json:"event_count"`
+	FirstSeq      int64              `json:"first_seq"`
+	LastSeq       int64              `json:"last_seq"`
+	RootChainHash string             `json:"root_chain_hash"`
+	Signature     string             `json:"signature"`
+	Algorithms    manifestAlgorithms `json:"algorithms"`
+	SigningKeyID  string             `json:"signing_key_id"`
+}
+
 func ManifestJSON(tenantID string, job postgres.ExportJob, eventCount int, firstSeq, lastSeq int64, rootHash, signature, signingKeyID string) ([]byte, error) {
-	manifest := map[string]any{
-		"tenant_id":       tenantID,
-		"range_start":     job.RangeStart,
-		"range_end":       job.RangeEnd,
-		"generated_at":    time.Now().UTC(),
-		"event_count":     eventCount,
-		"first_seq":       firstSeq,
-		"last_seq":        lastSeq,
-		"root_chain_hash": rootHash,
-		"signature":       signature,
-		"algorithms": map[string]string{
-			"hash":      "SHA-256",
-			"signature": "Ed25519",
+	manifest := manifestPayload{
+		TenantID:    tenantID,
+		RangeStart:  job.RangeStart,
+		RangeEnd:    job.RangeEnd,
+		GeneratedAt: job.RangeEnd.UTC(),
+		EventCount:  eventCount,
+		FirstSeq:    firstSeq,
+		LastSeq:     lastSeq,
+		RootChainHash: rootHash,
+		Signature:     signature,
+		Algorithms: manifestAlgorithms{
+			Hash:      "SHA-256",
+			Signature: "Ed25519",
 		},
-		"signing_key_id": signingKeyID,
+		SigningKeyID: signingKeyID,
 	}
 	return json.MarshalIndent(manifest, "", "  ")
 }
