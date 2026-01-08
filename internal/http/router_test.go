@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+
 	"chronicler/internal/model"
 	"chronicler/internal/service"
 )
@@ -60,6 +62,9 @@ func TestGetSigningKeyNotFound(t *testing.T) {
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "/v1/keys/key-missing", nil)
+	ctx := chi.NewRouteContext()
+	ctx.URLParams.Add("key_id", "key-missing")
+	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, ctx))
 	req = req.WithContext(WithTenantID(req.Context(), "tenant_1"))
 	recorder := httptest.NewRecorder()
 
@@ -83,6 +88,9 @@ func TestGetSigningKeyReturnsKey(t *testing.T) {
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "/v1/keys/key-2024-01", nil)
+	ctx := chi.NewRouteContext()
+	ctx.URLParams.Add("key_id", "key-2024-01")
+	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, ctx))
 	req = req.WithContext(WithTenantID(req.Context(), "tenant_1"))
 	recorder := httptest.NewRecorder()
 
