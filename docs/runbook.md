@@ -44,6 +44,20 @@ There is no supported downgrade path.
 
 ---
 
+## Database Roles & Permissions
+
+Chronicler expects separate roles for migrations and application access:
+
+* Migration role: full DDL permissions to create tables, functions, and triggers.
+* Application role:
+  * `SELECT`/`INSERT` on `ledger_events`
+  * `SELECT`/`UPDATE` on `tenant_cursors`
+  * No `UPDATE`/`DELETE` on `ledger_events` (database triggers reject mutations even if granted)
+
+Keep `ledger_events` append-only by restricting privileges and relying on the immutability trigger.
+
+---
+
 ## Key Management
 
 ### Master Key (`MASTER_KEY_B64`)
@@ -80,6 +94,18 @@ Rotation procedure:
 2. Set `EXPORT_SIGNING_ACTIVE_KID`
 3. Deploy
 4. Old exports remain verifiable
+
+#### Public Key Distribution
+
+Chronicler exposes public signing keys over the API so auditors can verify exports.
+
+* Retrieve a key by ID: `GET /v1/keys/{key_id}`
+* Response contains the Ed25519 public key as base64
+* Ensure every historical signing key remains configured so the endpoint can
+  serve keys for older exports
+
+If the API is behind an access-controlled perimeter, provide auditors with
+network access or cache the key responses for them out-of-band.
 
 ---
 

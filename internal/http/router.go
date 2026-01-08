@@ -21,11 +21,16 @@ type Handler struct {
 	Ingest      *service.IngestService
 	Verify      VerifyService
 	Export      *service.ExportService
+	Keys        SigningKeyService
 	Idempotency *service.IdempotencyService
 }
 
 type VerifyService interface {
 	Verify(ctx context.Context, tenantID, payloadHash string) (model.VerifyResponse, error)
+}
+
+type SigningKeyService interface {
+	GetPublicKey(ctx context.Context, keyID string) (model.SigningKey, error)
 }
 
 func NewRouter(handler Handler) http.Handler {
@@ -40,6 +45,7 @@ func NewRouter(handler Handler) http.Handler {
 		r.Get("/verify", handler.handleVerify)
 		r.Post("/exports", handler.handleCreateExport)
 		r.Get("/exports/{export_id}", handler.handleGetExport)
+		r.Get("/keys/{key_id}", handler.handleGetSigningKey)
 	})
 
 	return r
@@ -162,6 +168,32 @@ func (h Handler) handleGetExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, job)
+}
+
+func (h Handler) handleGetSigningKey(w http.ResponseWriter, r *http.Request) {
+	if h.Keys == nil {
+		logHandlerError(r, "signing key service unavailable", nil)
+		http.Error(w, "signing key service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	keyID := chi.URLParam(r, "key_id")
+	if keyID == "" {
+		logHandlerError(r, "key_id missing", nil)
+		http.Error(w, "key_id required", http.StatusBadRequest)
+		return
+	}
+	response, err := h.Keys.GetPublicKey(r.Context(), keyID)
+	if err != nil {
+		if errors.Is(err, service.ErrSigningKeyNotFound) {
+			logHandlerError(r, "signing key not found", err)
+			http.Error(w, "signing key not found", http.StatusNotFound)
+			return
+		}
+		logHandlerError(r, "signing key lookup failed", err)
+		http.Error(w, "signing key lookup failed", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, response)
 }
 
 func logHandlerError(r *http.Request, message string, err error) {

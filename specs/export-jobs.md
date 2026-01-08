@@ -56,6 +56,21 @@ export job via the API and poll for completion.
 }
 ```
 
+### Get export signing key
+- **Endpoint:** `GET /v1/keys/{key_id}`
+
+**Response**
+- **Status:** `200 OK` when found, `404 Not Found` if the key ID is unknown.
+- **Body:**
+```json
+{
+  "key_id": "key-2024-01",
+  "algorithm": "Ed25519",
+  "encoding": "base64",
+  "public_key": "base64-encoded-ed25519-public-key"
+}
+```
+
 ## Behavior
 - Export jobs start in `queued` status.
 - A worker claims the next available job and processes entries in pages.
@@ -67,6 +82,10 @@ export job via the API and poll for completion.
   - Events are ordered by `seq` ascending within the requested range.
   - JSON fields are emitted in the order listed above.
   - Gzip headers are normalized so identical inputs produce identical bytes.
+- Deterministic artifacts:
+  - `events.jsonl.gz` bytes are deterministic for a given tenant, range, and ledger contents.
+  - `manifest.json` bytes are deterministic for a given tenant, range, root hash, and signing key.
+  - `manifest.json.generated_at` is set to `range_end` (UTC) to keep the manifest deterministic.
 - A rolling root hash is computed with:
   `root = sha256(prev_root + "\n" + chain_hash)`, starting from an empty string.
   - If the export has no events, `root` is `sha256("")`.
@@ -74,14 +93,20 @@ export job via the API and poll for completion.
 - On success, the job is marked `done` with artifact pointer, root hash, signature,
   and `signing_key_id`.
 - On failure, the job is marked `failed` and includes the error message.
+- `GET /v1/keys/{key_id}` returns the public key for any configured export signing
+  key ID.
+- Public keys are returned as base64-encoded Ed25519 public keys.
+- Operators must retain any historical signing keys in configuration to keep
+  public-key retrieval available for past exports.
 
 ## Data / Storage
 - The events file is written as gzip-compressed JSONL to:
   `exports/<tenant_id>/<export_id>/events.jsonl.gz`.
 - A `manifest.json` file is written to:
   `exports/<tenant_id>/<export_id>/manifest.json` with:
-  - tenant ID, range, event counts, first/last sequence, root hash, signature,
-    algorithm identifiers, and key ID (`signing_key_id`).
+  - tenant ID, range, `generated_at` (equal to `range_end` in UTC), event counts,
+    first/last sequence, root hash, signature, algorithm identifiers, and key ID
+    (`signing_key_id`).
 - Exports include the canonical payload string so payload-hash verification can be performed
   fully offline from the export alone.
 

@@ -35,6 +35,12 @@ Once an event is accepted:
 
 There is no API or administrative operation that allows mutation of historical events.
 
+Storage-layer protections reinforce this:
+
+* PostgreSQL triggers reject `UPDATE`/`DELETE` statements against `ledger_events`.
+* Operational roles are expected to deny mutation privileges on `ledger_events`.
+* Tenant cursor updates remain allowed for sequencing state.
+
 ---
 
 ### Event Receipts
@@ -94,7 +100,12 @@ Exports are:
 * Signed using Ed25519
 * Immutable once generated
 
-Multiple exports of the same range produce identical bytes.
+Deterministic artifacts are defined as:
+
+* `events.jsonl.gz` bytes are deterministic for a tenant and time range.
+* `manifest.json` bytes are deterministic for a tenant and time range **when the signing key is the same**.
+  * `manifest.json.generated_at` is set to the range end (UTC).
+  * The manifest signature uses deterministic Ed25519, so identical inputs and key produce identical bytes.
 
 ---
 
@@ -105,6 +116,24 @@ Multiple exports of the same range produce identical bytes.
 * Public keys required for verification are retained.
 
 Loss of signing keys **does not affect historical integrity**, only future export generation.
+
+### Obtaining the correct public key
+
+Each export manifest includes a `signing_key_id`. Auditors retrieve the matching
+public key by calling:
+
+```
+GET /v1/keys/{signing_key_id}
+```
+
+The response includes:
+
+* `algorithm`: must be `Ed25519`
+* `encoding`: `base64`
+* `public_key`: the base64-encoded Ed25519 public key
+
+Auditors should base64-decode `public_key` and use it to verify the export
+signature. The key ID must match the `signing_key_id` in the export manifest.
 
 ---
 

@@ -3,9 +3,11 @@ package jobs
 import (
 	"bytes"
 	"compress/gzip"
+	"encoding/json"
 	"testing"
 	"time"
 
+	"chronicler/internal/service"
 	"chronicler/internal/storage/postgres"
 )
 
@@ -47,6 +49,40 @@ func TestExportBytesDeterministic(t *testing.T) {
 
 	if !bytes.Equal(first, second) {
 		t.Fatalf("expected deterministic export bytes to match")
+	}
+}
+
+func TestManifestDeterministic(t *testing.T) {
+	job := postgres.ExportJob{
+		RangeStart: time.Date(2024, 4, 2, 12, 0, 0, 0, time.UTC),
+		RangeEnd:   time.Date(2024, 4, 2, 13, 0, 0, 0, time.UTC),
+	}
+
+	first, err := service.ManifestJSON("tenant-a", job, 2, 1, 2, "sha256:root", "sig", "kid-1")
+	if err != nil {
+		t.Fatalf("manifest json: %v", err)
+	}
+	second, err := service.ManifestJSON("tenant-a", job, 2, 1, 2, "sha256:root", "sig", "kid-1")
+	if err != nil {
+		t.Fatalf("manifest json: %v", err)
+	}
+
+	if !bytes.Equal(first, second) {
+		t.Fatalf("expected deterministic manifest bytes to match")
+	}
+
+	var payload struct {
+		GeneratedAt string `json:"generated_at"`
+	}
+	if err := json.Unmarshal(first, &payload); err != nil {
+		t.Fatalf("unmarshal manifest: %v", err)
+	}
+	parsed, err := time.Parse(time.RFC3339Nano, payload.GeneratedAt)
+	if err != nil {
+		t.Fatalf("parse generated_at: %v", err)
+	}
+	if !parsed.Equal(job.RangeEnd.UTC()) {
+		t.Fatalf("expected generated_at to equal range_end")
 	}
 }
 
