@@ -5,6 +5,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -30,7 +32,8 @@ func main() {
 		return
 	}
 
-	ctx := context.Background()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
 	cfg, err := appconfig.Load()
 	if err != nil {
 		log.Fatalf("config: %v", err)
@@ -58,7 +61,6 @@ func main() {
 	if err != nil {
 		log.Fatalf("db: %v", err)
 	}
-	defer store.Close()
 
 	awsCfg, err := configaws(cfg)
 	if err != nil {
@@ -97,11 +99,38 @@ func main() {
 		Addr:              cfg.HTTPAddr,
 		Handler:           otelhttp.NewHandler(root, "http"),
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	log.Printf("api listening on %s", cfg.HTTPAddr)
-	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Fatalf("server: %v", err)
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- srv.ListenAndServe()
+	}()
+
+	var serverErr error
+	select {
+	case serverErr = <-errCh:
+		if serverErr != nil && serverErr != http.ErrServerClosed {
+			log.Fatalf("server: %v", serverErr)
+		}
+	case <-ctx.Done():
+		log.Printf("shutdown signal received")
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Printf("server shutdown: %v", err)
+	}
+	store.Close()
+	if serverErr == nil {
+		serverErr = <-errCh
+	}
+	if serverErr != nil && serverErr != http.ErrServerClosed {
+		log.Printf("server stopped: %v", serverErr)
 	}
 }
 

@@ -16,6 +16,16 @@ All persistent state lives outside the application.
 
 ---
 
+## Server Lifecycle
+
+The API process handles `SIGINT` and `SIGTERM` for graceful shutdown.
+
+* In-flight HTTP requests are drained with a 10-second shutdown timeout.
+* The PostgreSQL connection pool closes after the HTTP server shuts down.
+* HTTP server timeouts are fixed: read header 5s, read 30s, write 30s, idle 60s.
+
+---
+
 ## Database Migrations
 
 Chronicler uses versioned schema migrations tracked in a `schema_versions` table.
