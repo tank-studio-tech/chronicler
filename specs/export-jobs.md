@@ -66,6 +66,10 @@ export job via the API and poll for completion.
   - Events are ordered by `seq` ascending within the requested range.
   - JSON fields are emitted in the order listed above.
   - Gzip headers are normalized so identical inputs produce identical bytes.
+- Deterministic artifacts:
+  - `events.jsonl.gz` bytes are deterministic for a given tenant, range, and ledger contents.
+  - `manifest.json` bytes are deterministic for a given tenant, range, root hash, and signing key.
+  - `manifest.json.generated_at` is set to `range_end` (UTC) to keep the manifest deterministic.
 - A rolling root hash is computed with:
   `root = sha256(prev_root + "\n" + chain_hash)`, starting from an empty string.
   - If the export has no events, `root` is `sha256("")`.
@@ -79,8 +83,9 @@ export job via the API and poll for completion.
   `exports/<tenant_id>/<export_id>/events.jsonl.gz`.
 - A `manifest.json` file is written to:
   `exports/<tenant_id>/<export_id>/manifest.json` with:
-  - tenant ID, range, event counts, first/last sequence, root hash, signature,
-    algorithm identifiers, and key ID (`signing_key_id`).
+  - tenant ID, range, `generated_at` (equal to `range_end` in UTC), event counts,
+    first/last sequence, root hash, signature, algorithm identifiers, and key ID
+    (`signing_key_id`).
 
 ## Config
 - `EXPORT_SIGNING_KEYS_B64` holds one or more Ed25519 private keys encoded as
