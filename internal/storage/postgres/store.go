@@ -286,17 +286,20 @@ func (s *Store) GetOrCreateTenantKey(ctx context.Context, tenantID string, maste
 }
 
 func (s *Store) createTenantKey(ctx context.Context, tenantID string, masterKey []byte) ([]byte, error) {
-	dek, wrapped, err := wrapKey(masterKey)
+	_, wrapped, err := wrapKey(masterKey)
 	if err != nil {
 		return nil, err
 	}
-	_, err = s.pool.Exec(ctx, `
+	var storedWrapped []byte
+	err = s.pool.QueryRow(ctx, `
 		INSERT INTO tenant_keys (tenant_id, dek_wrapped, created_at)
 		VALUES ($1, $2, NOW())
-		ON CONFLICT (tenant_id) DO NOTHING
-	`, tenantID, wrapped)
+		ON CONFLICT (tenant_id) DO UPDATE
+		SET dek_wrapped = tenant_keys.dek_wrapped
+		RETURNING dek_wrapped
+	`, tenantID, wrapped).Scan(&storedWrapped)
 	if err != nil {
 		return nil, err
 	}
-	return dek, nil
+	return unwrapKey(masterKey, storedWrapped)
 }
