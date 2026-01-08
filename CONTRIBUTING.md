@@ -80,6 +80,56 @@ make lint
 
 Note: Docker Compose uses `db/schema.sql` to bootstrap a local database; production environments should apply migrations from `migrations/`.
 
+## Database & Migrations
+
+Chronicler ships a schema snapshot at `db/schema.sql` and one migration file per
+release tag in `migrations/vX.Y.Z.sql`. Use the schema snapshot for fresh
+installs and apply migrations sequentially for upgrades. See
+[`docs/runbook.md`](./docs/runbook.md) for operator procedures.
+
+### Keys
+
+Generate keys using the helper:
+
+```bash
+make keys
+```
+
+Required keys:
+
+* `MASTER_KEY_B64`: base64-encoded 32-byte encryption key.
+* `EXPORT_SIGNING_KEY_B64`: base64-encoded Ed25519 private key (64 bytes).
+
+Optional manual rotation:
+
+* `EXPORT_SIGNING_KEYS_B64`: `key_id:base64` pairs.
+* `EXPORT_SIGNING_ACTIVE_KID`: key used for new exports.
+* `EXPORT_SIGNING_KEY_ID`: key ID when using a single signing key (default: `v0.1`).
+
+---
+
+## Development & Contributing
+
+Chronicler follows **Spec-Driven Development**.
+
+* `/specs` defines current system behavior.
+* Specs must be updated before or alongside code changes.
+* If code and spec diverge, update the spec first.
+
+Common tasks:
+
+```bash
+make up
+make migrate
+make test
+```
+
+Integration tests:
+
+```bash
+INTEGRATION_TESTS=1 go test ./internal/integration
+```
+
 ## Pull request checklist
 
 - [ ] Spec added or updated in `/specs`
