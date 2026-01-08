@@ -70,11 +70,13 @@ func main() {
 	verifyService := service.NewVerifyService(store)
 	exportService := service.NewExportService(cfg, store)
 	idempotencyService := service.NewIdempotencyService(store, ingestService, cfg.IdempotencyTTL)
+	signingKeyService := service.NewSigningKeyService(cfg)
 
 	handler := apihttp.Handler{
 		Ingest:      ingestService,
 		Verify:      verifyService,
 		Export:      exportService,
+		Keys:        signingKeyService,
 		Idempotency: idempotencyService,
 	}
 

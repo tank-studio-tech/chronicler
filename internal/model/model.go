@@ -45,3 +45,10 @@ type ExportRequest struct {
 type BatchRequest struct {
 	Events []map[string]any `json:"events"`
 }
+
+type SigningKey struct {
+	KeyID     string `json:"key_id"`
+	Algorithm string `json:"algorithm"`
+	Encoding  string `json:"encoding"`
+	PublicKey string `json:"public_key"`
+}

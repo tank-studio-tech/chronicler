@@ -108,6 +108,24 @@ Multiple exports of the same range produce identical bytes.
 
 Loss of signing keys **does not affect historical integrity**, only future export generation.
 
+### Obtaining the correct public key
+
+Each export manifest includes a `signing_key_id`. Auditors retrieve the matching
+public key by calling:
+
+```
+GET /v1/keys/{signing_key_id}
+```
+
+The response includes:
+
+* `algorithm`: must be `Ed25519`
+* `encoding`: `base64`
+* `public_key`: the base64-encoded Ed25519 public key
+
+Auditors should base64-decode `public_key` and use it to verify the export
+signature. The key ID must match the `signing_key_id` in the export manifest.
+
 ---
 
 ## Multi-Tenancy
