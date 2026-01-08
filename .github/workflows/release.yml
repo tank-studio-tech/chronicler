@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log tag
+        run: echo "Releasing ${TAG}"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify release assets exist
+        run: |
+          if [ ! -f db/schema.sql ]; then
+            echo "Missing release asset: db/schema.sql" >&2
+            exit 1
+          fi
+          if [ ! -f "migrations/${TAG}.sql" ]; then
+            echo "Missing release asset: migrations/${TAG}.sql" >&2
+            exit 1
+          fi
+
+      - name: Build and push image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: |
+            ghcr.io/tank-studio-tech/chronicler:${{ env.TAG }}
+            ghcr.io/tank-studio-tech/chronicler:latest
+
+      - name: Create checksums
+        run: |
+          sha256sum db/schema.sql "migrations/${TAG}.sql" > checksums.txt
+
+      - name: Build release notes
+        run: |
+          cat <<EOF > release_notes.md
+          ## ${TAG}
+
+          Docker image: ghcr.io/tank-studio-tech/chronicler:${TAG}
+          DB schema snapshot: db/schema.sql (attached)
+          Upgrade SQL: migrations/${TAG}.sql (attached)
+
+          Reminder: review docs/runbook.md and docs/auditors.md.
+
+          Scope: Chronicler is an audit-grade append-only event ledger. Auth/rate limiting are infra concerns.
+          EOF
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release_notes.md
+          files: |
+            db/schema.sql
+            migrations/${{ env.TAG }}.sql
+            checksums.txt

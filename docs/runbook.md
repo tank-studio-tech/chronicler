@@ -168,3 +168,13 @@ Recommended upgrade flow:
 4. Resume traffic
 
 No rolling upgrade constraints exist.
+
+---
+
+## Releases
+
+Chronicler releases are tag-based and cut from immutable git tags.
+
+* Image tags match the git tag (for example, `v0.2.0`).
+* Every release must include `db/schema.sql` and a matching migration file at
+  `migrations/vX.Y.Z.sql`, which are attached as release assets.
