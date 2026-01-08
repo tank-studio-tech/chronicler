@@ -198,6 +198,13 @@ make migrate
 
 The API listens on `http://localhost:8080`.
 
+## Database & Migrations
+
+Chronicler ships a schema snapshot at `db/schema.sql` and one migration file per
+release tag in `migrations/vX.Y.Z.sql`. Use the schema snapshot for fresh
+installs and apply migrations sequentially for upgrades. See
+[`docs/runbook.md`](./docs/runbook.md) for operator procedures.
+
 ### Keys
 
 Generate keys using the helper:

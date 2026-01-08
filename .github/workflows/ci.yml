@@ -40,6 +40,16 @@ jobs:
           cache: true
       - name: Download modules
         run: go mod download
+      - name: Wait for Postgres
+        run: |
+          for i in {1..30}; do
+            if psql "$TEST_DATABASE_URL" -c "select 1" >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Postgres did not become ready" >&2
+          exit 1
       - name: Run tests
         run: make test
       - name: Run lint
@@ -51,16 +61,6 @@ jobs:
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin \
             minio/minio:latest server /data --console-address ":9001"
-      - name: Wait for Postgres
-        run: |
-          for i in {1..30}; do
-            if psql "$TEST_DATABASE_URL" -c "select 1" >/dev/null 2>&1; then
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "Postgres did not become ready" >&2
-          exit 1
       - name: Wait for MinIO
         run: |
           for i in {1..30}; do
@@ -71,8 +71,8 @@ jobs:
           done
           echo "MinIO did not become ready" >&2
           exit 1
-      - name: Run migrations
-        run: psql "$TEST_DATABASE_URL" -f migrations/001_init.sql
+      - name: Initialize schema
+        run: psql "$TEST_DATABASE_URL" -f db/schema.sql
       - name: Run integration tests
         env:
           INTEGRATION_TESTS: "1"
