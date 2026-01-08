@@ -8,8 +8,8 @@ Chronicler uses **Spec-Driven Development (SDD)**. The `/specs` directory is the
 how the system behaves **today**.
 
 **Rules:**
-- Every new feature **must start** with a new or updated spec in `/specs`.
-- Every bug fix **must add clarifications** or corrections to the relevant spec.
+- Only **product features** must start with a new or updated spec in `/specs`.
+- Bug fixes for existing specs **must add clarifications** or corrections to the relevant spec.
 - Specs should describe current behavior in clear, testable terms (not future intent).
 - All specs must follow the structure in `specs/template.md` (copy it and fill in the sections).
 - If code and spec diverge, update the spec to match reality **before** shipping code changes.
