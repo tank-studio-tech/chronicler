@@ -1,13 +1,13 @@
 # Spec: Database Migrations & Version Tracking
 
 ## Summary
-Chronicler tracks database schema versions using release-tagged migration files and a
-`schema_versions` table. Operators apply schema snapshots for fresh installs and
-apply versioned migrations sequentially for upgrades.
+Chronicler tracks database schema versions using release-tagged migration files
+and a `schema_versions` table. Operators apply schema snapshots for fresh
+installs and apply versioned migrations sequentially between releases.
 
 ## Goals
 - Provide an authoritative schema snapshot (`db/schema.sql`) for new installs.
-- Provide one migration file per release tag in `migrations/vX.Y.Z.sql`.
+- Provide one migration file per release tag in `migrations/vX.Y.Z.sql` (may be a no-op).
 - Record applied schema versions in `schema_versions` for auditability.
 - Prevent applying the same migration version more than once.
 
@@ -48,7 +48,7 @@ apply versioned migrations sequentially for upgrades.
 
 ## Acceptance criteria
 - `db/schema.sql` creates `schema_versions`.
-- Applying `migrations/vX.Y.Z.sql` records the version in `schema_versions`.
+- Applying a migration file records its version in `schema_versions`.
 - Applying the same migration twice fails cleanly.
 - Operators can query the latest version from `schema_versions`.
 

@@ -8,7 +8,7 @@ Each release publishes:
 
 * Docker image: `ghcr.io/tank-studio-tech/chronicler:vX.Y.Z`
 * Database schema snapshot: `db/schema.sql`
-* Upgrade SQL: `migrations/vX.Y.Z.sql`
+* Migration SQL file at `migrations/vX.Y.Z.sql` (always included, may be a no-op)
 * `checksums.txt` with sha256 sums of the schema and migration files
 
 ## Invariants

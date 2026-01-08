@@ -43,8 +43,8 @@ version.
 
 ### Applying Migrations (Upgrade)
 
-Apply migrations before deploying new versions. Migrations must be applied in
-order, one file per release tag:
+Apply migrations before deploying new releases. Migrations must be applied in
+order:
 
 ```bash
 chronicler migrate --file migrations/vX.Y.Z.sql
@@ -212,5 +212,5 @@ No rolling upgrade constraints exist.
 Chronicler releases are tag-based and cut from immutable git tags.
 
 * Image tags match the git tag (for example, `v0.2.0`).
-* Every release must include `db/schema.sql` and a matching migration file at
-  `migrations/vX.Y.Z.sql`, which are attached as release assets.
+* Every release must include `db/schema.sql` and a migration file at
+  `migrations/vX.Y.Z.sql` (which may be a no-op), attached as release assets.
