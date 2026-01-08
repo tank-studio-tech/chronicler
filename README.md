@@ -219,6 +219,14 @@ Optional manual rotation:
 
 ---
 
+## Releases
+
+Releases are cut from git tags, with images and database artifacts published per
+tag. See [`docs/runbook.md`](./docs/runbook.md) for the release procedure and
+required assets.
+
+---
+
 ## Development & Contributing
 
 Chronicler follows **Spec-Driven Development**.
