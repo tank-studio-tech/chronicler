@@ -7,6 +7,9 @@ MIGRATION_FILE ?= migrations/v0.1.0.sql
 up:
 	docker-compose up --build
 
+bucket:
+	docker-compose run --rm minio-mc
+
 migrate:
 	docker-compose run --rm api /app/chronicler migrate --file /app/$(MIGRATION_FILE)
 

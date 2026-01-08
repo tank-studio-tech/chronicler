@@ -193,10 +193,13 @@ No payloads or PII are emitted via logs, traces, or metrics.
 ```bash
 cp .env.example .env
 make up
+make bucket
 make migrate
 ```
 
 The API listens on `http://localhost:8080`.
+If your Docker Compose project name differs or you use a non-default bucket,
+update `S3_BUCKET` in `.env` before running `make bucket`.
 
 Configuration details, required secrets, and external dependency expectations
 are documented in [`docs/configuration.md`](./docs/configuration.md).
