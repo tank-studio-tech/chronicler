@@ -198,6 +198,9 @@ make migrate
 
 The API listens on `http://localhost:8080`.
 
+Configuration details, required secrets, and external dependency expectations
+are documented in [`docs/configuration.md`](./docs/configuration.md).
+
 ## Database & Migrations
 
 Chronicler ships a schema snapshot at `db/schema.sql` and one migration file per
