@@ -64,6 +64,7 @@ Implementation guidance:
 
 - `cmd/` — application entry points
 - `internal/` — core services, storage, and HTTP handling
+- `db/schema.sql` — canonical database schema (used for initial database creation)
 - `migrations/` — database migrations
 - `deploy/` — deployment assets
 - `specs/` — feature specifications (source of truth)
@@ -76,6 +77,8 @@ make migrate
 make test
 make lint
 ```
+
+Note: Docker Compose uses `db/schema.sql` to bootstrap a local database; production environments should apply migrations from `migrations/`.
 
 ## Pull request checklist
 
