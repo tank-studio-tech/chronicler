@@ -21,6 +21,7 @@ how the system behaves **today**.
 - Format Go code with `gofmt` and keep imports tidy.
 - Document new configuration keys and API changes in the appropriate spec.
 - Use semantic commit messages (e.g. `feat: add export signing`, `fix: handle empty batch`, `docs: update spec template`).
+- Review `CONTRIBUTING.md` for contribution workflow and `CONTEXT.md` for repository context before making changes.
 
 ## Review checklist
 
