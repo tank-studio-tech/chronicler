@@ -132,6 +132,20 @@ Chronicler itself contains no mutable state.
 
 ---
 
+## Health Checks
+
+Chronicler provides Kubernetes-friendly probes on the API service:
+
+* Liveness: `GET /healthz` returns `200` when the HTTP server is running.
+* Readiness: `GET /readyz` returns `200` only when PostgreSQL and S3 are reachable.
+
+Recommended probe settings:
+
+* Liveness: path `/healthz`, period 10s, timeout 2s, failure threshold 3.
+* Readiness: path `/readyz`, period 10s, timeout 2s, failure threshold 3.
+
+---
+
 ## Observability
 
 * Logs are always enabled

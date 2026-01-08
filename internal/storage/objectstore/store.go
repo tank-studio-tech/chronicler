@@ -43,6 +43,13 @@ func (s *Store) GetBytes(ctx context.Context, key string) ([]byte, error) {
 	return io.ReadAll(resp.Body)
 }
 
+func (s *Store) Check(ctx context.Context) error {
+	_, err := s.client.HeadBucket(ctx, &s3.HeadBucketInput{
+		Bucket: &s.bucket,
+	})
+	return err
+}
+
 func (s *Store) Bucket() string {
 	return s.bucket
 }

@@ -85,11 +85,12 @@ func main() {
 		Export:      exportService,
 		Keys:        signingKeyService,
 		Idempotency: idempotencyService,
+		DB:          store,
+		ObjectStore: objects,
 	}
 
-	router := apihttp.NewRouter(handler)
+	router := apihttp.NewRouter(handler, apihttp.TenantMiddleware(store, cfg.DefaultTenantID))
 	root := chi.NewRouter()
-	root.Use(apihttp.TenantMiddleware(store, cfg.DefaultTenantID))
 	root.Mount("/", router)
 
 	srv := &http.Server{
