@@ -48,30 +48,3 @@ jobs:
           tags: |
             ghcr.io/tank-studio-tech/chronicler:${{ env.TAG }}
             ghcr.io/tank-studio-tech/chronicler:latest
-
-      - name: Create checksums
-        run: |
-          sha256sum db/schema.sql "migrations/${TAG}.sql" > checksums.txt
-
-      - name: Build release notes
-        run: |
-          cat <<EOF > release_notes.md
-          ## ${TAG}
-
-          Docker image: ghcr.io/tank-studio-tech/chronicler:${TAG}
-          DB schema snapshot: db/schema.sql (attached)
-          Upgrade SQL: migrations/${TAG}.sql (attached)
-
-          Reminder: review docs/runbook.md and docs/auditors.md.
-
-          Scope: Chronicler is an audit-grade append-only event ledger. Auth/rate limiting are infra concerns.
-          EOF
-
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          body_path: release_notes.md
-          files: |
-            db/schema.sql
-            migrations/${{ env.TAG }}.sql
-            checksums.txt
