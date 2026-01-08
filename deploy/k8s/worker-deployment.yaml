@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: chronicler:latest
+          image: ghcr.io/tank-studio-tech/chronicler:v0.1.0
           imagePullPolicy: IfNotPresent
           command: ["/app/worker"]
           envFrom:
