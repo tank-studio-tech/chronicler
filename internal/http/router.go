@@ -18,13 +18,15 @@ import (
 )
 
 type Handler struct {
-	Ingest      *service.IngestService
-	Verify      VerifyService
-	Export      *service.ExportService
-	Keys        SigningKeyService
-	Idempotency *service.IdempotencyService
-	DB          ReadinessChecker
-	ObjectStore ObjectStoreChecker
+	Ingest          *service.IngestService
+	Verify          VerifyService
+	Export          *service.ExportService
+	Keys            SigningKeyService
+	Idempotency     *service.IdempotencyService
+	DB              ReadinessChecker
+	ObjectStore     ObjectStoreChecker
+	MaxBatchSize    int
+	MaxPayloadBytes int
 }
 
 type VerifyService interface {
@@ -74,6 +76,7 @@ func (h Handler) handleIngest(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
+	h.limitBody(w, r, h.maxIngestBodyBytes())
 	if h.Idempotency == nil {
 		logHandlerError(r, "idempotency service unavailable", nil)
 		http.Error(w, "ingest unavailable", http.StatusServiceUnavailable)
@@ -87,8 +90,7 @@ func (h Handler) handleIngest(w http.ResponseWriter, r *http.Request) {
 	}
 	var batch model.BatchRequest
 	if err := decodeJSON(r.Body, &batch); err != nil {
-		logHandlerError(r, "invalid json", err)
-		http.Error(w, "invalid json", http.StatusBadRequest)
+		h.writeDecodeError(w, r, err)
 		return
 	}
 	sourceSystem := r.Header.Get("X-Source-System")
@@ -105,7 +107,7 @@ func (h Handler) handleIngest(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "batch too large", http.StatusBadRequest)
 		case errors.Is(err, service.ErrPayloadTooLarge):
 			logHandlerError(r, "payload too large", err)
-			http.Error(w, "payload too large", http.StatusBadRequest)
+			http.Error(w, "payload too large", http.StatusRequestEntityTooLarge)
 		default:
 			logHandlerError(r, "ingest failed", err)
 			http.Error(w, "ingest failed", http.StatusInternalServerError)
@@ -149,10 +151,10 @@ func (h Handler) handleCreateExport(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
+	h.limitBody(w, r, h.maxExportBodyBytes())
 	var request model.ExportRequest
 	if err := decodeJSON(r.Body, &request); err != nil {
-		logHandlerError(r, "invalid json", err)
-		http.Error(w, "invalid json", http.StatusBadRequest)
+		h.writeDecodeError(w, r, err)
 		return
 	}
 	job, err := h.Export.CreateJob(r.Context(), tenantID, request)
@@ -302,6 +304,40 @@ func decodeJSON(body io.ReadCloser, target any) error {
 	decoder := json.NewDecoder(body)
 	decoder.DisallowUnknownFields()
 	return decoder.Decode(target)
+}
+
+func (h Handler) limitBody(w http.ResponseWriter, r *http.Request, maxBytes int64) {
+	if maxBytes <= 0 {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+}
+
+func (h Handler) maxIngestBodyBytes() int64 {
+	if h.MaxBatchSize <= 0 || h.MaxPayloadBytes <= 0 {
+		return 0
+	}
+	const batchEnvelopeBytes = 256
+	perEvent := int64(h.MaxPayloadBytes + batchEnvelopeBytes)
+	return int64(h.MaxBatchSize) * perEvent
+}
+
+func (h Handler) maxExportBodyBytes() int64 {
+	if h.MaxPayloadBytes <= 0 {
+		return 0
+	}
+	return int64(h.MaxPayloadBytes)
+}
+
+func (h Handler) writeDecodeError(w http.ResponseWriter, r *http.Request, err error) {
+	var maxBytesErr *http.MaxBytesError
+	if errors.As(err, &maxBytesErr) {
+		logHandlerError(r, "payload too large", err)
+		http.Error(w, "payload too large", http.StatusRequestEntityTooLarge)
+		return
+	}
+	logHandlerError(r, "invalid json", err)
+	http.Error(w, "invalid json", http.StatusBadRequest)
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {

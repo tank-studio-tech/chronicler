@@ -45,6 +45,8 @@ Receipt fields:
 
 ## Behavior
 - Batches larger than `MAX_BATCH_SIZE` are rejected.
+- Request bodies larger than an HTTP size limit derived from `MAX_BATCH_SIZE` and
+  `MAX_PAYLOAD_BYTES` are rejected.
 - Each event payload is serialized to canonical JSON with lexicographically sorted keys.
 - `payload_hash` is computed as `sha256:<hex>` over the canonical JSON bytes.
 - Events are assigned IDs in the form `evt_<ULID>`.
@@ -72,6 +74,8 @@ Receipt fields:
   - `Idempotency-Key` is missing
   - JSON is invalid or contains unknown fields
   - batch size exceeds the limit
+- `413 Payload Too Large` when:
+  - request body exceeds the HTTP size limit
   - payload size exceeds the limit
 - `503 Service Unavailable` if the idempotency layer is unavailable.
 - `500 Internal Server Error` for unexpected ingest failures.
@@ -79,7 +83,8 @@ Receipt fields:
 ## Acceptance criteria
 - A valid batch returns `200 OK` with receipts containing `event_id`, `seq`, `received_at`, `payload_hash`, and `chain_hash`.
 - Payloads are written to object storage at `payloads/<tenant_id>/<event_id>.json`.
-- Batches above `MAX_BATCH_SIZE` or payloads above `MAX_PAYLOAD_BYTES` are rejected with `400`.
+- Batches above `MAX_BATCH_SIZE` are rejected with `400`.
+- Payloads above `MAX_PAYLOAD_BYTES` or requests above the HTTP size limit return `413`.
 
 ## How to test
 - Automated: run `INTEGRATION_TESTS=1 go test ./internal/integration -run TestIngestAndVerify`.
