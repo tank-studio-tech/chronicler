@@ -44,6 +44,20 @@ There is no supported downgrade path.
 
 ---
 
+## Database Roles & Permissions
+
+Chronicler expects separate roles for migrations and application access:
+
+* Migration role: full DDL permissions to create tables, functions, and triggers.
+* Application role:
+  * `SELECT`/`INSERT` on `ledger_events`
+  * `SELECT`/`UPDATE` on `tenant_cursors`
+  * No `UPDATE`/`DELETE` on `ledger_events` (database triggers reject mutations even if granted)
+
+Keep `ledger_events` append-only by restricting privileges and relying on the immutability trigger.
+
+---
+
 ## Key Management
 
 ### Master Key (`MASTER_KEY_B64`)
