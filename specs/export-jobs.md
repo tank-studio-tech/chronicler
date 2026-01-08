@@ -76,7 +76,8 @@ export job via the API and poll for completion.
 - A worker claims the next available job and processes entries in pages.
 - Each exported line is JSON with:
   - `seq`, `event_id`, `received_at`, `occurred_at`, `source_system`,
-    `payload_hash`, `prev_chain_hash`, `chain_hash`, `payload_ptr`
+    `payload_hash`, `payload_canonical`, `prev_chain_hash`, `chain_hash`, `payload_ptr`
+  - `payload_canonical` is the canonical JSON string used to compute `payload_hash`.
 - Export line ordering is stable and deterministic:
   - Events are ordered by `seq` ascending within the requested range.
   - JSON fields are emitted in the order listed above.
@@ -106,6 +107,8 @@ export job via the API and poll for completion.
   - tenant ID, range, `generated_at` (equal to `range_end` in UTC), event counts,
     first/last sequence, root hash, signature, algorithm identifiers, and key ID
     (`signing_key_id`).
+- Exports include the canonical payload string so payload-hash verification can be performed
+  fully offline from the export alone.
 
 ## Config
 - `EXPORT_SIGNING_KEYS_B64` holds one or more Ed25519 private keys encoded as
@@ -123,6 +126,7 @@ export job via the API and poll for completion.
 - Export worker writes `events.jsonl.gz` and `manifest.json` for the job.
 - Completed jobs report `status: done` with `artifact_ptr`, `root_chain_hash`, and `signature`.
 - Completed jobs include `signing_key_id` indicating the key used to sign the export.
+- Export lines include `payload_canonical` for offline payload-hash verification.
 
 ## How to test
 - Automated:

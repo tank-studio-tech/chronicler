@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
@@ -28,6 +29,18 @@ func (s *Store) PutBytes(ctx context.Context, key, contentType string, data []by
 		return "", err
 	}
 	return fmt.Sprintf("s3://%s/%s", s.bucket, key), nil
+}
+
+func (s *Store) GetBytes(ctx context.Context, key string) ([]byte, error) {
+	resp, err := s.client.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: &s.bucket,
+		Key:    &key,
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	return io.ReadAll(resp.Body)
 }
 
 func (s *Store) Bucket() string {

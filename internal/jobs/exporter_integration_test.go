@@ -114,6 +114,9 @@ func TestExportJobWritesArtifacts(t *testing.T) {
 	if !strings.Contains(string(payload), "\"event_id\"") {
 		t.Fatalf("expected event_id in export payload")
 	}
+	if !strings.Contains(string(payload), "\"payload_canonical\":\"{\\\"event_type\\\":\\\"export_test\\\",\\\"metadata\\\":{\\\"run\\\":\\\"1\\\"}}\"") {
+		t.Fatalf("expected payload_canonical in export payload")
+	}
 }
 
 func ensureKeysForWorker(t *testing.T) {

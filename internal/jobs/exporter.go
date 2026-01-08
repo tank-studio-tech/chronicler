@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -78,6 +80,11 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) (err 
 	gzipWriter := newDeterministicGzipWriter(&buffer)
 	defer gzipWriter.Close()
 
+	dek, err := e.store.GetOrCreateTenantKey(ctx, job.TenantID, e.cfg.MasterKey)
+	if err != nil {
+		return err
+	}
+
 	rootHash := ""
 	var eventCount int
 	var firstSeq int64
@@ -93,7 +100,11 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) (err 
 			break
 		}
 		for _, entry := range entries {
-			if err := writeExportLine(gzipWriter, entry); err != nil {
+			payloadCanonical, err := e.loadPayloadCanonical(ctx, entry, dek)
+			if err != nil {
+				return err
+			}
+			if err := writeExportLine(gzipWriter, entry, payloadCanonical); err != nil {
 				return err
 			}
 
@@ -162,28 +173,30 @@ func (e *Exporter) processJob(ctx context.Context, job postgres.ExportJob) (err 
 }
 
 type exportLine struct {
-	Seq           int64      `json:"seq"`
-	EventID       string     `json:"event_id"`
-	ReceivedAt    time.Time  `json:"received_at"`
-	OccurredAt    *time.Time `json:"occurred_at"`
-	SourceSystem  *string    `json:"source_system"`
-	PayloadHash   string     `json:"payload_hash"`
-	PrevChainHash *string    `json:"prev_chain_hash"`
-	ChainHash     string     `json:"chain_hash"`
-	PayloadPtr    string     `json:"payload_ptr"`
+	Seq              int64      `json:"seq"`
+	EventID          string     `json:"event_id"`
+	ReceivedAt       time.Time  `json:"received_at"`
+	OccurredAt       *time.Time `json:"occurred_at"`
+	SourceSystem     *string    `json:"source_system"`
+	PayloadHash      string     `json:"payload_hash"`
+	PayloadCanonical string     `json:"payload_canonical"`
+	PrevChainHash    *string    `json:"prev_chain_hash"`
+	ChainHash        string     `json:"chain_hash"`
+	PayloadPtr       string     `json:"payload_ptr"`
 }
 
-func writeExportLine(w io.Writer, entry postgres.LedgerEntry) error {
+func writeExportLine(w io.Writer, entry postgres.LedgerEntry, payloadCanonical string) error {
 	line := exportLine{
-		Seq:           entry.Seq,
-		EventID:       entry.EventID,
-		ReceivedAt:    entry.ReceivedAt,
-		OccurredAt:    entry.OccurredAt,
-		SourceSystem:  entry.SourceSystem,
-		PayloadHash:   entry.PayloadHash,
-		PrevChainHash: entry.PrevChainHash,
-		ChainHash:     entry.ChainHash,
-		PayloadPtr:    entry.PayloadPtr,
+		Seq:              entry.Seq,
+		EventID:          entry.EventID,
+		ReceivedAt:       entry.ReceivedAt,
+		OccurredAt:       entry.OccurredAt,
+		SourceSystem:     entry.SourceSystem,
+		PayloadHash:      entry.PayloadHash,
+		PayloadCanonical: payloadCanonical,
+		PrevChainHash:    entry.PrevChainHash,
+		ChainHash:        entry.ChainHash,
+		PayloadPtr:       entry.PayloadPtr,
 	}
 	payload, err := json.Marshal(line)
 	if err != nil {
@@ -196,6 +209,44 @@ func writeExportLine(w io.Writer, entry postgres.LedgerEntry) error {
 		return err
 	}
 	return nil
+}
+
+func (e *Exporter) loadPayloadCanonical(ctx context.Context, entry postgres.LedgerEntry, dek []byte) (string, error) {
+	key, err := e.objectKeyFromPtr(entry.PayloadPtr)
+	if err != nil {
+		return "", err
+	}
+	encryptedBytes, err := e.objects.GetBytes(ctx, key)
+	if err != nil {
+		return "", err
+	}
+	encrypted, err := crypto.UnmarshalEncryptedPayload(encryptedBytes)
+	if err != nil {
+		return "", err
+	}
+	plaintext, err := crypto.DecryptPayload(encrypted, dek)
+	if err != nil {
+		return "", err
+	}
+	return string(plaintext), nil
+}
+
+func (e *Exporter) objectKeyFromPtr(ptr string) (string, error) {
+	parsed, err := url.Parse(ptr)
+	if err != nil {
+		return "", err
+	}
+	if parsed.Scheme != "s3" {
+		return "", fmt.Errorf("unsupported payload ptr scheme: %s", parsed.Scheme)
+	}
+	if parsed.Host != "" && parsed.Host != e.objects.Bucket() {
+		return "", fmt.Errorf("payload ptr bucket mismatch: %s", parsed.Host)
+	}
+	key := strings.TrimPrefix(parsed.Path, "/")
+	if key == "" {
+		return "", errors.New("payload ptr missing object key")
+	}
+	return key, nil
 }
 
 func newDeterministicGzipWriter(writer io.Writer) *gzip.Writer {

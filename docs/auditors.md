@@ -90,8 +90,6 @@ An auditor can:
 3. Recompute payload and chain hashes
 4. Confirm continuity without system access
 
-No trust in the runtime system is required after export.
-
 ---
 
 ## Export Guarantees
