@@ -20,6 +20,8 @@ apply versioned migrations sequentially for upgrades.
   - `chronicler migrate --file migrations/vX.Y.Z.sql`
   - Reads `DATABASE_URL`.
   - Fails if the file is missing or the version is already applied.
+- Local tooling:
+  - `make migrate` runs `chronicler migrate --file /app/${MIGRATION_FILE}` inside the Docker Compose `api` service.
 
 ## Behavior
 - Fresh installs:
