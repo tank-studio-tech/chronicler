@@ -10,7 +10,7 @@ and external dependencies. It reflects the current behavior defined by
 | --- | --- | --- | --- | --- |
 | `ENV` | Optional | `dev` | No | Freeform environment label used in logs/telemetry. |
 | `HTTP_ADDR` | Optional | `:8080` | No | HTTP bind address. |
-| `DATABASE_URL` | **Required** | None | **Yes** | PostgreSQL connection string (includes credentials). Use `postgres://&lt;user&gt;:&lt;password&gt;@&lt;host&gt;:&lt;port&gt;/&lt;db&gt;?sslmode=require` or a stronger TLS mode; avoid committing credentials. |
+| `DATABASE_URL` | **Required** | None | **Yes** | PostgreSQL connection string (includes credentials). Use `postgres://<user>:<password>@<host>:<port>/<db>?sslmode=require` or a stronger TLS mode; avoid committing credentials. |
 | `S3_ENDPOINT` | **Required** | None | No | S3-compatible endpoint (scheme + host). |
 | `S3_REGION` | Optional | `us-east-1` | No | AWS region for S3 SDK requests. |
 | `S3_BUCKET` | **Required** | None | No | Bucket name for export artifacts. Must exist before startup. |
