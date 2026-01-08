@@ -83,8 +83,8 @@ Note: Docker Compose uses `db/schema.sql` to bootstrap a local database; product
 ## Database & Migrations
 
 Chronicler ships a schema snapshot at `db/schema.sql` and one migration file per
-release tag in `migrations/vX.Y.Z.sql`. Use the schema snapshot for fresh
-installs and apply migrations sequentially for upgrades. See
+release tag in `migrations/vX.Y.Z.sql` (may be a no-op). Use the schema snapshot
+for fresh installs and apply migrations sequentially between releases. See
 [`docs/runbook.md`](./docs/runbook.md) for operator procedures.
 
 ### Keys
