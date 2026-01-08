@@ -18,29 +18,41 @@ All persistent state lives outside the application.
 
 ## Database Migrations
 
-Chronicler uses versioned schema migrations.
+Chronicler uses versioned schema migrations tracked in a `schema_versions` table.
 
-### Schema Initialization
+### Schema Initialization (Fresh Install)
 
-The canonical schema lives in `db/schema.sql` and should be used to initialize a brand-new database before applying migrations.
-
-### Applying Migrations
-
-Run migrations before deploying new versions:
+Apply the canonical schema snapshot from `db/schema.sql`:
 
 ```bash
-make migrate
+psql "$DATABASE_URL" -f db/schema.sql
 ```
 
-Or, in Kubernetes environments, run the migration job manually using the same image and environment variables.
+This creates all tables (including `schema_versions`) and records the current
+version.
 
-Migrations are:
+### Applying Migrations (Upgrade)
 
-* Forward-only
-* Idempotent
-* Safe to re-run
+Apply migrations before deploying new versions. Migrations must be applied in
+order, one file per release tag:
 
-There is no supported downgrade path.
+```bash
+chronicler migrate --file migrations/vX.Y.Z.sql
+```
+
+* Migrations are forward-only and append-only (never edit old files).
+* Applying the same migration twice fails cleanly.
+* There is no supported downgrade path.
+* **Do not** auto-run migrations on app startup; upgrades are operator-controlled.
+
+### Checking the Current Version
+
+```sql
+SELECT version, applied_at
+FROM schema_versions
+ORDER BY applied_at DESC
+LIMIT 1;
+```
 
 ---
 
