@@ -20,6 +20,10 @@ All persistent state lives outside the application.
 
 Chronicler uses versioned schema migrations.
 
+### Schema Initialization
+
+The canonical schema lives in `db/schema.sql` and should be used to initialize a brand-new database before applying migrations.
+
 ### Applying Migrations
 
 Run migrations before deploying new versions:
