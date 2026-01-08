@@ -34,9 +34,7 @@ func ApplyFile(ctx context.Context, databaseURL, filePath string) (string, error
 		return "", fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() {
-		if err != nil {
-			_ = tx.Rollback(ctx)
-		}
+		_ = tx.Rollback(ctx)
 	}()
 
 	applied, err := versionApplied(ctx, tx, version)

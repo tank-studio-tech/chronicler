@@ -13,7 +13,7 @@ import (
 func TestSchemaVersionsExistsAfterSchemaInstall(t *testing.T) {
 	databaseURL := testDatabaseURL(t)
 	pool := openPool(t, databaseURL)
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 
 	resetPublicSchema(t, pool)
 	applySQLFile(t, pool, repoPath(t, "db", "schema.sql"))
@@ -40,7 +40,7 @@ func TestSchemaVersionsExistsAfterSchemaInstall(t *testing.T) {
 func TestApplyMigrationTwiceFails(t *testing.T) {
 	databaseURL := testDatabaseURL(t)
 	pool := openPool(t, databaseURL)
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 
 	resetPublicSchema(t, pool)
 	t.Cleanup(func() {
