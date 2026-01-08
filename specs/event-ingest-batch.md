@@ -1,10 +1,15 @@
-# Event Ingest (Batch)
+# Spec: Event Ingest (Batch)
 
 ## Summary
 Chronicler ingests batches of audit events via `POST /v1/events:batch` and returns receipts with
 sequence numbers and hashes for each event.
 
-## Request
+## Goals
+- Accept batches of audit events and return receipts for each event.
+- Ensure deterministic hashing and sequencing per tenant.
+
+## API / Interfaces
+### Request
 - **Endpoint:** `POST /v1/events:batch`
 - **Headers:**
   - `Idempotency-Key` (required)
@@ -27,7 +32,18 @@ Example body:
 }
 ```
 
-## Processing rules
+### Response
+- **Status:** `200 OK`
+- **Body:** `{ "receipts": [ ... ] }`
+
+Receipt fields:
+- `event_id`
+- `seq`
+- `received_at`
+- `payload_hash`
+- `chain_hash`
+
+## Behavior
 - Batches larger than `MAX_BATCH_SIZE` are rejected.
 - Each event payload is serialized to canonical JSON with lexicographically sorted keys.
 - `payload_hash` is computed as `sha256:<hex>` over the canonical JSON bytes.
@@ -41,16 +57,13 @@ Example body:
   `payloads/<tenant_id>/<event_id>.json`.
 - The optional `X-Source-System` header is stored alongside the entry.
 
-## Response
-- **Status:** `200 OK`
-- **Body:** `{ "receipts": [ ... ] }`
+## Data / Storage
+- Encrypted payloads are stored under `payloads/<tenant_id>/<event_id>.json`.
+- Ledger entries store `seq`, timestamps, payload hash, chain hash, and source system.
 
-Receipt fields:
-- `event_id`
-- `seq`
-- `received_at`
-- `payload_hash`
-- `chain_hash`
+## Config
+- `MAX_BATCH_SIZE` limits the number of events per batch.
+- `MAX_PAYLOAD_BYTES` limits the payload size per event.
 
 ## Failure modes
 - `400 Bad Request` when:

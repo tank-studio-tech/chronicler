@@ -11,6 +11,7 @@ how the system behaves **today**.
 - Every new feature **must start** with a new or updated spec in `/specs`.
 - Every bug fix **must add clarifications** or corrections to the relevant spec.
 - Specs should describe current behavior in clear, testable terms (not future intent).
+- All specs must follow the structure in `specs/template.md` (copy it and fill in the sections).
 - If code and spec diverge, update the spec to match reality **before** shipping code changes.
 
 ## Development conventions

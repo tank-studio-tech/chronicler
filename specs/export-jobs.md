@@ -1,10 +1,15 @@
-# Export Jobs
+# Spec: Export Jobs
 
 ## Summary
 Chronicler supports asynchronous exports of ledger entries over a time range. Clients create an
 export job via the API and poll for completion.
 
-## API: create export
+## Goals
+- Provide deterministic, signed exports of ledger entries by time range.
+- Allow clients to poll job status until completion or failure.
+
+## API / Interfaces
+### Create export
 - **Endpoint:** `POST /v1/exports`
 - **Headers:**
   - `X-Tenant-ID` (optional; defaults to `DEFAULT_TENANT_ID`)
@@ -17,19 +22,19 @@ export job via the API and poll for completion.
 }
 ```
 
-### Response
+**Response**
 - **Status:** `202 Accepted`
 - **Body:**
 ```json
 { "export_id": "exp_...", "status": "queued" }
 ```
 
-## API: get export status
+### Get export status
 - **Endpoint:** `GET /v1/exports/{export_id}`
 - **Headers:**
   - `X-Tenant-ID` (optional; defaults to `DEFAULT_TENANT_ID`)
 
-### Response
+**Response**
 - **Status:** `200 OK` when found, `404 Not Found` if the export ID is unknown.
 - **Body:**
 ```json
@@ -51,7 +56,7 @@ export job via the API and poll for completion.
 }
 ```
 
-## Export worker behavior
+## Behavior
 - Export jobs start in `queued` status.
 - A worker claims the next available job and processes entries in pages.
 - Each exported line is JSON with:
@@ -61,28 +66,32 @@ export job via the API and poll for completion.
   - Events are ordered by `seq` ascending within the requested range.
   - JSON fields are emitted in the order listed above.
   - Gzip headers are normalized so identical inputs produce identical bytes.
-- The events file is written as gzip-compressed JSONL to:
-  `exports/<tenant_id>/<export_id>/events.jsonl.gz`.
 - A rolling root hash is computed with:
   `root = sha256(prev_root + "\n" + chain_hash)`, starting from an empty string.
   - If the export has no events, `root` is `sha256("")`.
 - The root hash is signed using Ed25519 with the active export signing key.
-- A `manifest.json` file is written to:
-  `exports/<tenant_id>/<export_id>/manifest.json` with:
-  - tenant ID, range, event counts, first/last sequence, root hash, signature,
-    algorithm identifiers, and key ID (`signing_key_id`).
 - On success, the job is marked `done` with artifact pointer, root hash, signature,
   and `signing_key_id`.
 - On failure, the job is marked `failed` and includes the error message.
 
-## Export signing keys (manual rotation)
+## Data / Storage
+- The events file is written as gzip-compressed JSONL to:
+  `exports/<tenant_id>/<export_id>/events.jsonl.gz`.
+- A `manifest.json` file is written to:
+  `exports/<tenant_id>/<export_id>/manifest.json` with:
+  - tenant ID, range, event counts, first/last sequence, root hash, signature,
+    algorithm identifiers, and key ID (`signing_key_id`).
+
+## Config
 - `EXPORT_SIGNING_KEYS_B64` holds one or more Ed25519 private keys encoded as
   `key_id:base64` pairs, separated by commas.
 - `EXPORT_SIGNING_ACTIVE_KID` selects which key ID signs new exports.
 - When `EXPORT_SIGNING_KEYS_B64` is unset, `EXPORT_SIGNING_KEY_B64` is used as a
   single signing key and `EXPORT_SIGNING_KEY_ID` (default `v0.1`) is used as the key ID.
-- Rotation is manual: add a new key to `EXPORT_SIGNING_KEYS_B64`, change
-  `EXPORT_SIGNING_ACTIVE_KID`, and keep old key IDs configured for historical validation.
+
+## Failure modes
+- Unknown export IDs return `404 Not Found`.
+- Export processing failures mark the job as `failed` and include the error message.
 
 ## Acceptance criteria
 - Creating an export returns `202 Accepted` and a queued job ID.
