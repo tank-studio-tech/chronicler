@@ -33,8 +33,10 @@
 3. The root hash is signed with the active Ed25519 key.
 4. `manifest.json` includes:
    - `root_chain_hash`, `signature`, `signing_key_id`, and algorithm identifiers.
-5. To validate an export, verify the signature against the public key for `signing_key_id`
-   and recompute the root hash from the exported events.
+5. Fetch the Ed25519 public key for `signing_key_id` via `GET /v1/keys/{key_id}`.
+6. To validate an export, verify the signature against that public key and recompute the
+   root hash from the exported events. Export lines include `payload_canonical` so the
+   payload hash can be recomputed fully offline.
 
 ## Failure modes and detection
 - **Verification failure:** returns `409 Conflict` and logs `tenant_id` + `payload_hash`.
