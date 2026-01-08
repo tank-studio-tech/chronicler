@@ -80,13 +80,15 @@ func main() {
 	signingKeyService := service.NewSigningKeyService(cfg)
 
 	handler := apihttp.Handler{
-		Ingest:      ingestService,
-		Verify:      verifyService,
-		Export:      exportService,
-		Keys:        signingKeyService,
-		Idempotency: idempotencyService,
-		DB:          store,
-		ObjectStore: objects,
+		Ingest:          ingestService,
+		Verify:          verifyService,
+		Export:          exportService,
+		Keys:            signingKeyService,
+		Idempotency:     idempotencyService,
+		DB:              store,
+		ObjectStore:     objects,
+		MaxBatchSize:    cfg.MaxBatchSize,
+		MaxPayloadBytes: cfg.MaxPayloadBytes,
 	}
 
 	router := apihttp.NewRouter(handler, apihttp.TenantMiddleware(store, cfg.DefaultTenantID))

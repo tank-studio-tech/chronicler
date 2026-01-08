@@ -73,6 +73,7 @@ export job via the API and poll for completion.
 
 ## Behavior
 - Export jobs start in `queued` status.
+- Create export requests reject bodies larger than the configured payload size limit.
 - A worker claims the next available job and processes entries in pages.
 - Each exported line is JSON with:
   - `seq`, `event_id`, `received_at`, `occurred_at`, `source_system`,
@@ -119,6 +120,8 @@ export job via the API and poll for completion.
 
 ## Failure modes
 - Unknown export IDs return `404 Not Found`.
+- Create export requests return `413 Payload Too Large` when the request body exceeds the
+  configured payload size limit.
 - Export processing failures mark the job as `failed` and include the error message.
 
 ## Acceptance criteria
