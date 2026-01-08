@@ -1,15 +1,20 @@
-# Event Verification
+# Spec: Event Verification
 
 ## Summary
 Chronicler can verify an event by payload hash to confirm it exists and that its chain hash is
 consistent with the stored ledger.
 
-## Request
+## Goals
+- Allow clients to confirm event inclusion by payload hash.
+- Detect chain hash mismatches.
+
+## API / Interfaces
+### Request
 - **Endpoint:** `GET /v1/verify?payload_hash=sha256:<hex>`
 - **Headers:**
   - `X-Tenant-ID` (optional; defaults to `DEFAULT_TENANT_ID`)
 
-## Response
+### Response
 If the payload hash is not found:
 ```json
 {"exists": false}
@@ -29,6 +34,10 @@ If found:
 
 `valid` is true when the stored `chain_hash` equals
 `sha256(payload_hash + "\n" + prev_chain_hash + "\n" + received_at)`.
+
+## Behavior
+- Lookup is scoped to the resolved tenant.
+- On chain hash mismatch, verification fails with a conflict response.
 
 ## Failure modes
 - `400 Bad Request` if `payload_hash` is missing.

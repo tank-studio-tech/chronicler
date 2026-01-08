@@ -1,8 +1,15 @@
-# Tenancy Resolution
+# Spec: Tenancy Resolution
 
 ## Summary
 Chronicler treats every request as belonging to a tenant. The tenant ID is resolved by middleware
 and stored in the request context for downstream services.
+
+## Goals
+- Resolve a tenant ID for every request.
+- Ensure tenants exist in persistent storage before handling requests.
+
+## API / Interfaces
+- **Header:** `X-Tenant-ID` (optional; defaults to `DEFAULT_TENANT_ID`).
 
 ## Behavior
 - The default tenant ID is provided by the `DEFAULT_TENANT_ID` configuration value.
@@ -10,6 +17,9 @@ and stored in the request context for downstream services.
 - The tenant is ensured in persistent storage on every request; if creation or lookup fails,
   the request is rejected.
 - All HTTP handlers require a tenant ID in context and return `401 Unauthorized` if it is missing.
+
+## Config
+- `DEFAULT_TENANT_ID` defines the fallback tenant when no header is provided.
 
 ## Failure modes
 - `503 Service Unavailable` if tenant creation/lookup fails.

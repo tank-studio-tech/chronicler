@@ -1,8 +1,15 @@
-# Ingest Idempotency
+# Spec: Ingest Idempotency
 
 ## Summary
 Ingest requests are idempotent per tenant by `Idempotency-Key`. Replays return the original
 receipts rather than writing new ledger entries.
+
+## Goals
+- Ensure replayed ingest requests return identical receipts.
+- Prevent duplicate ledger entries for repeated submissions.
+
+## API / Interfaces
+- **Header:** `Idempotency-Key` (required on ingest endpoints).
 
 ## Behavior
 - The idempotency key is scoped to a tenant.
@@ -10,6 +17,9 @@ receipts rather than writing new ledger entries.
 - On subsequent requests with the same key (within the configured TTL), the stored response
   is returned directly.
 - Idempotency records expire after `IDEMPOTENCY_TTL`.
+
+## Config
+- `IDEMPOTENCY_TTL` controls how long stored responses are retained.
 
 ## Failure modes
 - `400 Bad Request` if `Idempotency-Key` is missing.
