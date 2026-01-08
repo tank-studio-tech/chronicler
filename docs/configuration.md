@@ -10,7 +10,7 @@ and external dependencies. It reflects the current behavior defined by
 | --- | --- | --- | --- | --- |
 | `ENV` | Optional | `dev` | No | Freeform environment label used in logs/telemetry. |
 | `HTTP_ADDR` | Optional | `:8080` | No | HTTP bind address. |
-| `DATABASE_URL` | **Required** | None | **Yes** | PostgreSQL connection string (includes credentials). |
+| `DATABASE_URL` | **Required** | None | **Yes** | PostgreSQL connection string (includes credentials). Use `postgres://&lt;user&gt;:&lt;password&gt;@&lt;host&gt;:&lt;port&gt;/&lt;db&gt;?sslmode=require` or a stronger TLS mode; avoid committing credentials. |
 | `S3_ENDPOINT` | **Required** | None | No | S3-compatible endpoint (scheme + host). |
 | `S3_REGION` | Optional | `us-east-1` | No | AWS region for S3 SDK requests. |
 | `S3_BUCKET` | **Required** | None | No | Bucket name for export artifacts. Must exist before startup. |
@@ -63,6 +63,17 @@ These are not in `.env.example` but are supported for rotating signing keys:
   export artifacts at rest.
 * **Lifecycle/retention:** configure lifecycle rules that match your retention
   requirements for exports (Chronicler does not delete objects automatically).
+
+## Secret management
+
+Do not commit real secrets to the repository. Use an external secret manager
+such as [ExternalSecrets](https://external-secrets.io) or
+[SealedSecrets](https://github.com/bitnami-labs/sealed-secrets) to inject
+`MASTER_KEY_B64`, `EXPORT_SIGNING_KEY_B64`, `DATABASE_URL`, and S3 credentials
+at deploy time. The Kubernetes manifest in `deploy/k8s/secret.yaml` is an empty
+template. If you need a local manifest for development, create
+`deploy/k8s/secret.local.yaml` and keep it out of version control (see
+`.gitignore`).
 
 ## Key management cautions
 
