@@ -1,0 +1,140 @@
+# Runbook
+
+This document describes how to operate Chronicler in production environments.
+
+---
+
+## Deployment Model
+
+Chronicler is stateless and expects:
+
+* External PostgreSQL
+* External S3-compatible object storage
+* External security controls (auth, rate limiting)
+
+All persistent state lives outside the application.
+
+---
+
+## Database Migrations
+
+Chronicler uses versioned schema migrations.
+
+### Applying Migrations
+
+Run migrations before deploying new versions:
+
+```bash
+make migrate
+```
+
+Or, in Kubernetes environments, run the migration job manually using the same image and environment variables.
+
+Migrations are:
+
+* Forward-only
+* Idempotent
+* Safe to re-run
+
+There is no supported downgrade path.
+
+---
+
+## Key Management
+
+### Master Key (`MASTER_KEY_B64`)
+
+Used for encrypting sensitive internal data.
+
+* Must be 32 bytes, base64-encoded
+* **Must never change** after initial deployment
+* Loss of this key results in permanent data loss
+
+---
+
+### Export Signing Keys
+
+Used to sign exports.
+
+#### Single Key (Simple Setup)
+
+```bash
+EXPORT_SIGNING_KEY_B64
+EXPORT_SIGNING_KEY_ID=v0.1
+```
+
+#### Rotating Keys (Recommended)
+
+```bash
+EXPORT_SIGNING_KEYS_B64=key1:<base64>,key2:<base64>
+EXPORT_SIGNING_ACTIVE_KID=key2
+```
+
+Rotation procedure:
+
+1. Add new key to `EXPORT_SIGNING_KEYS_B64`
+2. Set `EXPORT_SIGNING_ACTIVE_KID`
+3. Deploy
+4. Old exports remain verifiable
+
+---
+
+## Backup & Recovery
+
+Required backups:
+
+* PostgreSQL database
+* S3 export artifacts (optional but recommended)
+
+Chronicler itself contains no mutable state.
+
+---
+
+## Observability
+
+* Logs are always enabled
+* Tracing is optional (OpenTelemetry)
+* No event payloads are logged
+
+Metrics and alerting should focus on:
+
+* Request failures
+* Export job failures
+* Storage availability
+
+---
+
+## Failure Modes
+
+| Failure                    | Impact              |
+| -------------------------- | ------------------- |
+| Database unavailable       | Ingest fails        |
+| Object storage unavailable | Exports fail        |
+| Signing key lost           | Future exports fail |
+| Master key lost            | Data unrecoverable  |
+
+---
+
+## Security Expectations
+
+Operators are expected to provide:
+
+* Authentication
+* Authorization
+* Rate limiting
+* Network isolation
+
+Chronicler assumes a trusted perimeter.
+
+---
+
+## Upgrades
+
+Recommended upgrade flow:
+
+1. Apply migrations
+2. Deploy new application version
+3. Verify health checks
+4. Resume traffic
+
+No rolling upgrade constraints exist.
