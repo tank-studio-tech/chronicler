@@ -37,6 +37,16 @@ CREATE INDEX ledger_events_received_at_idx ON ledger_events (tenant_id, received
 CREATE INDEX ledger_events_payload_hash_idx ON ledger_events (tenant_id, payload_hash);
 CREATE INDEX ledger_events_event_id_idx ON ledger_events (tenant_id, event_id);
 
+CREATE OR REPLACE FUNCTION prevent_ledger_events_mutation() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'ledger_events is append-only';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER ledger_events_immutable
+BEFORE UPDATE OR DELETE ON ledger_events
+FOR EACH ROW EXECUTE FUNCTION prevent_ledger_events_mutation();
+
 CREATE TABLE export_jobs (
   export_id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,

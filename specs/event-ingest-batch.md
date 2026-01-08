@@ -60,6 +60,8 @@ Receipt fields:
 ## Data / Storage
 - Encrypted payloads are stored under `payloads/<tenant_id>/<event_id>.json`.
 - Ledger entries store `seq`, timestamps, payload hash, chain hash, and source system.
+- `ledger_events` is append-only; database triggers reject `UPDATE` or `DELETE` mutations while
+  `tenant_cursors` remains mutable for sequencing.
 
 ## Config
 - `MAX_BATCH_SIZE` limits the number of events per batch.

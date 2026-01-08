@@ -35,6 +35,12 @@ Once an event is accepted:
 
 There is no API or administrative operation that allows mutation of historical events.
 
+Storage-layer protections reinforce this:
+
+* PostgreSQL triggers reject `UPDATE`/`DELETE` statements against `ledger_events`.
+* Operational roles are expected to deny mutation privileges on `ledger_events`.
+* Tenant cursor updates remain allowed for sequencing state.
+
 ---
 
 ### Event Receipts
