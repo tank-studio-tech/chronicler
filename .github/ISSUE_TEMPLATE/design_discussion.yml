@@ -1,0 +1,45 @@
+name: Design discussion
+description: Discuss a problem within Chronicler's current scope.
+title: "Design: "
+labels:
+  - discussion
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template to describe a problem in scope for Chronicler.
+
+        Out of scope: SIEM features, analytics, dashboards, compliance automation.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: Describe the problem to solve. Do not propose a solution.
+      placeholder: What pain or gap exists today?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope alignment
+      description: How does this fit within Chronicler's stated scope?
+      placeholder: Tie the problem to Chronicler's goals and constraints.
+    validations:
+      required: true
+  - type: textarea
+    id: guarantees
+    attributes:
+      label: Guarantees affected
+      description: Which guarantees might be impacted? (immutability, verification, determinism, etc.)
+      placeholder: This may affect...
+    validations:
+      required: true
+  - type: checkboxes
+    id: references
+    attributes:
+      label: Prerequisites
+      options:
+        - label: I have read docs/roadmap.md
+          required: true
+        - label: I have read docs/why.md
+          required: true
