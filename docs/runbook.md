@@ -95,6 +95,18 @@ Rotation procedure:
 3. Deploy
 4. Old exports remain verifiable
 
+#### Public Key Distribution
+
+Chronicler exposes public signing keys over the API so auditors can verify exports.
+
+* Retrieve a key by ID: `GET /v1/keys/{key_id}`
+* Response contains the Ed25519 public key as base64
+* Ensure every historical signing key remains configured so the endpoint can
+  serve keys for older exports
+
+If the API is behind an access-controlled perimeter, provide auditors with
+network access or cache the key responses for them out-of-band.
+
 ---
 
 ## Backup & Recovery
