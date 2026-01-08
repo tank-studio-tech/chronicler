@@ -7,17 +7,6 @@ Chronicler is designed for teams that need **provable integrity** of operational
 
 ---
 
-## License
-
-Chronicler is licensed under the **Business Source License 1.1 (BSL)**.
-
-* Production use is permitted.
-* Offering Chronicler as a hosted or managed service requires a commercial license.
-
-See [`LICENSE`](./LICENSE) for details.
-
----
-
 ## What Chronicler Is (and Is Not)
 
 ### Chronicler **is**
@@ -119,7 +108,7 @@ curl http://localhost:8080/v1/exports/<export_id> \
 
 ---
 
-### Example Integration with GitHub Actions
+### Example: Integration with GitHub Actions
 
 ```yaml
 name: Notify Chronicler
@@ -170,21 +159,20 @@ This design enables safe self-hosting across environments.
 
 ---
 
+## Releases
+
+Releases are cut from git tags, with images and database artifacts published per
+tag. See [`docs/runbook.md`](./docs/runbook.md) for the release procedure and
+required assets.
+
+---
+
 ## Observability
 
 * Request logging is always enabled and includes a `request_id`.
 * OpenTelemetry tracing is supported (disabled by default).
 
-Enable tracing:
-
-```bash
-OTEL_ENABLED=true
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-OTEL_SERVICE_NAME=chronicler
-OTEL_SERVICE_VERSION=dev
-```
-
-No payloads or PII are emitted via logs, traces, or metrics.
+Check [`docs/configuration.md`](./docs/configuration.md) for details.
 
 ---
 
@@ -206,10 +194,11 @@ are documented in [`docs/configuration.md`](./docs/configuration.md).
 
 ---
 
-## Releases
+## License
 
-Releases are cut from git tags, with images and database artifacts published per
-tag. See [`docs/runbook.md`](./docs/runbook.md) for the release procedure and
-required assets.
+Chronicler is licensed under the **Business Source License 1.1 (BSL)**.
 
-See [`AGENTS.md`](./AGENTS.md) and [`CONTRIBUTING.md`](./CONTRIBUTING.md) for details.
+* Production use is permitted.
+* Offering Chronicler as a hosted or managed service requires a commercial license.
+
+See [`LICENSE`](./LICENSE) for details.
