@@ -24,4 +24,5 @@ how the system behaves **today**.
 
 - Spec updated or added for the change.
 - Tests updated/added when behavior changes.
+- Schema snapshot updated in `migrations/schema.sql` when database changes.
 - No secrets or environment-specific values committed.

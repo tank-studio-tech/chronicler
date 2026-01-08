@@ -25,17 +25,15 @@ services:
       - miniodata:/data
 
   migrate:
-    image: postgres:15
+    build: .
     depends_on:
       - postgres
     volumes:
       - ./migrations:/migrations
     environment:
-      PGPASSWORD: chronicler
-    entrypoint: ["/bin/sh", "-c"]
-    command: >
-      "until pg_isready -h postgres -U chronicler; do sleep 1; done;
-      psql -h postgres -U chronicler -d chronicler -f /migrations/001_init.sql"
+      DATABASE_URL: postgres://chronicler:chronicler@postgres:5432/chronicler?sslmode=disable
+      MIGRATIONS_PATH: /migrations
+    command: ["/app/migrate"]
 
   api:
     build: .

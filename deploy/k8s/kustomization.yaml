@@ -12,7 +12,9 @@ resources:
 configMapGenerator:
   - name: chronicler-migrations
     files:
-      - 001_init.sql=../../migrations/001_init.sql
+      - 001_init.up.sql=../../migrations/001_init.up.sql
+      - 001_init.down.sql=../../migrations/001_init.down.sql
+      - schema.sql=../../migrations/schema.sql
 
 generatorOptions:
   disableNameSuffixHash: true

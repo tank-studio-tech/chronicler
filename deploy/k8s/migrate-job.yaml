@@ -16,17 +16,15 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: migrate
-          image: postgres:15
+          image: chronicler:latest
           imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:
                 name: chronicler-secret
-          command:
-            - /bin/sh
-            - -c
-            - |
-              until pg_isready -d "$DATABASE_URL"; do sleep 2; done
-              psql "$DATABASE_URL" -f /migrations/001_init.sql
+          env:
+            - name: MIGRATIONS_PATH
+              value: /migrations
+          command: ["/app/migrate"]
           volumeMounts:
             - name: migrations
               mountPath: /migrations
