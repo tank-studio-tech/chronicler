@@ -23,6 +23,8 @@ type Handler struct {
 	Export      *service.ExportService
 	Keys        SigningKeyService
 	Idempotency *service.IdempotencyService
+	DB          ReadinessChecker
+	ObjectStore ObjectStoreChecker
 }
 
 type VerifyService interface {
@@ -33,14 +35,28 @@ type SigningKeyService interface {
 	GetPublicKey(ctx context.Context, keyID string) (model.SigningKey, error)
 }
 
-func NewRouter(handler Handler) http.Handler {
+type ReadinessChecker interface {
+	Ping(ctx context.Context) error
+}
+
+type ObjectStoreChecker interface {
+	Check(ctx context.Context) error
+}
+
+func NewRouter(handler Handler, tenantMiddleware func(http.Handler) http.Handler) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 	r.Use(middleware.RequestLogger(&requestLogFormatter{}))
 	r.Use(middleware.Recoverer)
 
+	r.Get("/healthz", handler.handleHealth)
+	r.Get("/readyz", handler.handleReady)
+
 	r.Route("/v1", func(r chi.Router) {
+		if tenantMiddleware != nil {
+			r.Use(tenantMiddleware)
+		}
 		r.Post("/events:batch", handler.handleIngest)
 		r.Get("/verify", handler.handleVerify)
 		r.Post("/exports", handler.handleCreateExport)
@@ -194,6 +210,44 @@ func (h Handler) handleGetSigningKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, response)
+}
+
+func (h Handler) handleHealth(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (h Handler) handleReady(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+
+	checks := make(map[string]string)
+	ready := true
+
+	if h.DB == nil {
+		checks["database"] = "unconfigured"
+		ready = false
+	} else if err := h.DB.Ping(ctx); err != nil {
+		checks["database"] = err.Error()
+		ready = false
+	}
+
+	if h.ObjectStore == nil {
+		checks["object_store"] = "unconfigured"
+		ready = false
+	} else if err := h.ObjectStore.Check(ctx); err != nil {
+		checks["object_store"] = err.Error()
+		ready = false
+	}
+
+	if !ready {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]any{
+			"status": "not_ready",
+			"checks": checks,
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
 }
 
 func logHandlerError(r *http.Request, message string, err error) {
