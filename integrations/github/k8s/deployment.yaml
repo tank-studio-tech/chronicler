@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: github-webhook-receiver
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: github-webhook-receiver
+  template:
+    metadata:
+      labels:
+        app: github-webhook-receiver
+    spec:
+      containers:
+        - name: github-webhook-receiver
+          image: github-webhook-receiver:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: github-webhook-receiver-config
+            - secretRef:
+                name: github-webhook-receiver-secret
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 20

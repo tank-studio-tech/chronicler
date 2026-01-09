@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: github-webhook-receiver
+spec:
+  selector:
+    app: github-webhook-receiver
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
