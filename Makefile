@@ -1,4 +1,4 @@
-.PHONY: up migrate test lint keys test-integration test-integration-export test-all
+.PHONY: up migrate test lint keys test-integration test-integration-export test-all test-emitter lint-emitter
 
 TEST_DATABASE_URL ?= postgres://chronicler:chronicler@localhost:5432/chronicler?sslmode=disable
 TEST_S3_ENDPOINT ?= http://localhost:9000
@@ -19,7 +19,13 @@ test:
 lint:
 	go vet ./...
 
-test-all: test lint test-integration test-integration-export
+test-emitter:
+	cd emitters/github-webhook && go test ./...
+
+lint-emitter:
+	cd emitters/github-webhook && go vet ./...
+
+test-all: test lint test-integration test-integration-export test-emitter lint-emitter
 
 test-integration:
 	INTEGRATION_TESTS=1 TEST_DATABASE_URL=$(TEST_DATABASE_URL) TEST_S3_ENDPOINT=$(TEST_S3_ENDPOINT) go test ./internal/integration
