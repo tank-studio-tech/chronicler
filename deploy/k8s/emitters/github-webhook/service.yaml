@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: chronicler-emitter-github
+  labels:
+    app.kubernetes.io/name: chronicler-emitter-github
+    app.kubernetes.io/component: github-webhook
+    app.kubernetes.io/part-of: chronicler
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: chronicler-emitter-github
+    app.kubernetes.io/component: github-webhook
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

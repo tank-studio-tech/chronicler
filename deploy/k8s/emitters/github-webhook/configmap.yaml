@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: chronicler-emitter-github-config
+  labels:
+    app.kubernetes.io/name: chronicler-emitter-github
+    app.kubernetes.io/component: github-webhook
+    app.kubernetes.io/part-of: chronicler
+data:
+  # URL of the Chronicler API service. Defaults to the in-cluster service name.
+  CHRONICLER_URL: "http://chronicler-api:8080"
+  # Tenant ID to record events under. Leave empty to use Chronicler's default tenant.
+  CHRONICLER_TENANT_ID: ""
+  # Comma-separated allowlist of "event:action" pairs to forward.
+  # Leave empty to use the built-in defaults (branch_protection_rule, member, repository).
+  FORWARD_RULES: ""
+  # Maximum webhook body size in bytes. Leave empty to use the built-in default (5MB).
+  MAX_BODY_BYTES: ""
+  PORT: "8080"

@@ -48,3 +48,13 @@ jobs:
           tags: |
             ghcr.io/tank-studio-tech/chronicler:${{ env.TAG }}
             ghcr.io/tank-studio-tech/chronicler:latest
+
+      - name: Build and push github-webhook emitter image
+        uses: docker/build-push-action@v5
+        with:
+          context: emitters/github-webhook
+          file: emitters/github-webhook/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/tank-studio-tech/chronicler-emitter-github:${{ env.TAG }}
+            ghcr.io/tank-studio-tech/chronicler-emitter-github:latest
