@@ -58,6 +58,10 @@ Focus: Making evidence easier to locate without turning Chronicler into a SIEM.
 - Improved export metadata clarity
 - Stronger DB-level guardrails for append-only enforcement
 - Additional verification tooling (CLI helpers)
+- Reference evidence emitters (starting with GitHub webhook receiver)
+  - Optional, deployed separately from core
+  - First emitter: GitHub webhook events (branch protection, membership, repository settings)
+  - See `specs/emitter-model.md` and `specs/evidence-sources.md`
 
 ### Still Out of Scope
 - Aggregations
